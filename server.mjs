@@ -101,7 +101,8 @@ async function interpret(prompt, context) {
   try { raw = JSON.parse(j.message?.content || ''); } catch { throw new Error('The model did not return valid JSON.'); }
   const parsed = Plan.safeParse(raw);
   if (!parsed.success) throw new Error('Could not parse a scenario from the model response.');
-  return { ...parsed.data, events: parsed.data.events.map(tidy) };
+  const events = parsed.data.events.map(tidy);
+  return { ...parsed.data, title: parsed.data.title.trim() || events.map((e) => e.label).join(' · ') || 'Scenario', events };
 }
 
 // Small local models sometimes fill fields that don't apply to an event's kind; reset them.
