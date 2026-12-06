@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoSim v1 — U.S. vs Canada, 2021–2031</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">◎</div>
+      <div>
+        <div class="title">EcoSim <span class="ver">v1</span></div>
+        <div class="subtitle">Two-town economy · U.S. vs Canada · 2021 → 2031</div>
+      </div>
+    </div>
+    <div class="clock">
+      <div id="date" class="date">Jan 2021</div>
+      <div id="phase" class="phase hist">Press Start</div>
+    </div>
+    <div class="controls">
+      <button id="btnStart" class="btn primary">▶ Start</button>
+      <button id="btnReset" class="btn">↺ Reset</button>
+      <button id="btnSkip" class="btn" title="Run to the end instantly">⏭ Skip to end</button>
+      <button id="btnReport" class="btn" title="End-of-run report" disabled>📖 Report</button>
+      <div class="seg" id="speed">
+        <button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button><button data-s="10">10×</button>
+      </div>
+      <label class="seed" title="Random seed for the 2026–2031 projection">Scenario
+        <input id="seed" type="number" value="2021" />
+        <button id="btnDice" class="btn icon" title="New random scenario">🎲</button>
+      </label>
+    </div>
+  </header>
+
+  <div class="timeline">
+    <div class="tl-track">
+      <div class="tl-hist"></div>
+      <div id="tlFill" class="tl-fill"></div>
+      <div id="tlMarker" class="tl-marker"></div>
+    </div>
+    <div class="tl-labels" id="tlLabels"></div>
+  </div>
+
+  <div class="ticker"><div id="tickerInner" class="ticker-inner"></div></div>
+
+  <section class="scenario">
+    <form id="scForm" class="sc-row" autocomplete="off">
+      <span class="sc-icon">🧪</span>
+      <input id="scInput" placeholder="Describe an event, e.g. 'In 2027 a one-year war makes oil jump from $40 to $80', 'US puts a 25% tariff on Canadian wood and steel', 'add a node for tech centers'" />
+      <button id="scGo" class="btn primary" type="submit">Simulate</button>
+    </form>
+    <div class="sc-examples" id="scExamples"></div>
+    <div id="scStatus" class="sc-status"></div>
+    <div id="scList" class="sc-list"></div>
+    <div id="scImpact" class="sc-impact"></div>
+  </section>
+
+  <main>
+    <!-- Sim town map -->
+    <section class="card mapcard">
+      <div class="card-h">
+        <h2>🗺️ The towns <span class="muted">Each building is an industry, sized by its GDP. Lines show money moving between them each month. Hover or click a building to see all its connections.</span></h2>
+        <div class="legend-inline"><span class="dot us"></span>Liberty Falls, 1/1000 of the U.S. <span class="dot ca"></span>Maple Ridge, 1/1000 of Canada <span class="dot" style="background:#ffe7a8"></span>cross-border trade</div>
+      </div>
+      <canvas id="map" class="map"></canvas>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts" id="charts"></section>
+
+    <!-- Sectors -->
+    <section class="two">
+      <div class="card"><div class="card-h"><h2>🇺🇸 Industries · Liberty Falls</h2><span class="muted">GDP by sector (annualized) · real YoY · jobs</span></div><div id="sectorsUS" class="sectors"></div></div>
+      <div class="card"><div class="card-h"><h2>🇨🇦 Industries · Maple Ridge</h2><span class="muted">GDP by sector (annualized) · real YoY · jobs</span></div><div id="sectorsCA" class="sectors"></div></div>
+    </section>
+
+    <!-- Revenue + wealth -->
+    <section class="two">
+      <div class="card"><div class="card-h"><h2>Town revenue &amp; budget</h2><span class="muted">tax revenue, all levels of government, annualized</span></div><div id="revenue" class="revgrid"></div></div>
+      <div class="card"><div class="card-h"><h2>Household wealth</h2><span class="muted">balance sheet per resident</span></div><div id="wealth" class="revgrid"></div></div>
+    </section>
+
+    <!-- Stocks + news -->
+    <section class="two">
+      <div class="card"><div class="card-h"><h2>Town stock exchange</h2><span class="muted">listed companies (fictional), YTD return</span></div><div id="stocks" class="stocks"></div></div>
+      <div class="card"><div class="card-h"><h2>Newsfeed</h2><span class="muted"><span class="tag hist">HIST</span> calibrated history · <span class="tag proj">PROJ</span> simulated</span></div><div id="news" class="news"></div></div>
+    </section>
+
+    <!-- Annual table -->
+    <section class="card">
+      <div class="card-h"><h2>Annual scorecard</h2><span class="muted">filled in each December · GDP in local currency, per-capita in USD</span></div>
+      <div class="tablewrap"><table id="annual" class="annual"></table></div>
+    </section>
+
+    <footer>
+      <p><b>About the model.</b> Each town is its country at 1/1000 scale: Liberty Falls starts with 332,000 residents and Maple Ridge with 38,200, the real U.S.-to-Canada ratio of about 8.7 to 1. Because both use the same scale, trade between them is consistent: what one town exports, the other imports. Jan 2021–Dec 2025 is calibrated to approximate published data: GDP, CPI, unemployment, Fed/BoC rates, bond yields, WTI/WCS oil, S&amp;P 500/TSX, house prices, USD/CAD, tariffs and population. From Jan 2026 the model projects forward on its own (IS/Phillips/Okun/Taylor-rule dynamics, commodity and FX processes, equity random walks with valuation anchors, and random shocks such as recessions, oil spikes, AI booms or busts, and the CUSMA review). Each scenario seed gives a different future. This is an illustration, not a forecast.</p>
+    </footer>
+  </main>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-box">
+      <button class="modal-x" id="modalX">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/town.js"></script>
+  <script src="js/nlp.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
