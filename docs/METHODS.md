@@ -138,9 +138,9 @@ Calibrated parameters:
 
 | Parameter | Symbol | US | CA |
 |---|---|---|---|
-| Neutral real rate | $r^*$ | 0.8 | 0.5 |
-| Non-inflationary unemployment rate (NAIRU) | $u^*$ | 4.2 | 6.2 |
-| Inflation target | $\pi^*$ | 2.0 | 2.0 |
+| Neutral real rate | $r^{\ast}$ | 0.8 | 0.5 |
+| Non-inflationary unemployment rate (NAIRU) | $u^{\ast}$ | 4.2 | 6.2 |
+| Inflation target | $\pi^{\ast}$ | 2.0 | 2.0 |
 | Term premium | $tp_0$ | 0.8 | 0.5 |
 | Stock expected return / volatility | $\mu, \sigma$ | 7.5 / 15.5 | 6.8 / 14.0 |
 | Dividend yield | | 1.5 | 2.8 |
@@ -202,7 +202,7 @@ The model then reports:
 
 Rates can also be *set* directly by a scenario (§8.2). Potential growth during history is $g^{pot} = \rho_c + 0.9\,n + S^{sup}$, where $n$ is population growth.
 
-At the handover to the projection (December 2025), the output gap is initialised from Okun's law: $x = -(u - u^*)$.
+At the handover to the projection (December 2025), the output gap is initialised from Okun's law: $x = -(u - u^{\ast})$.
 
 ### 4.2 Projection months: the macro model
 
@@ -216,7 +216,7 @@ $$
 
 $$
 \begin{aligned}
-g = g^{pot}\; &- 0.35\,(i_{-1} - \pi_{-1} - r^*) \;-\; 0.15\,(x_{-1} + 50A) \;+\; \text{oilEff} \;+\; 0.6\cdot\text{tariffDrag} \\
+g = g^{pot}\; &- 0.35\,(i_{-1} - \pi_{-1} - r^{\ast}) \;-\; 0.15\,(x_{-1} + 50A) \;+\; \text{oilEff} \;+\; 0.6\cdot\text{tariffDrag} \\
 &+ e(g) + \text{userG} + \text{cyc} \;-\; 12\cdot0.3\,\Delta J \;-\; 12\cdot0.75\cdot100\,\Delta A
 \end{aligned}
 $$
@@ -239,7 +239,7 @@ $$
 **Phillips curve (inflation).** Inflation reverts toward target plus temporary tariff pass-through, rises with the gap, and responds to oil-price changes and scenario inputs:
 
 $$
-\pi = \pi_{-1} + 0.07\,(\pi^* + \pi^{\tau} - \pi_{-1}) + 0.02\,x + \kappa_c\,\Delta\ln W + 0.08\,\varepsilon + 0.07\,\text{scen}_\pi + 0.93\,\Delta\text{scen}_\pi + \Delta\pi^{tariff}
+\pi = \pi_{-1} + 0.07\,(\pi^{\ast} + \pi^{\tau} - \pi_{-1}) + 0.02\,x + \kappa_c\,\Delta\ln W + 0.08\,\varepsilon + 0.07\,\text{scen}_\pi + 0.93\,\Delta\text{scen}_\pi + \Delta\pi^{tariff}
 $$
 
 Tariff pass-through decays after 2026:
@@ -254,7 +254,7 @@ The $0.93\,\Delta\text{scen}$ term makes a scenario's inflation shock show up al
 **Okun's law (unemployment):**
 
 $$
-u^{tgt} = u^* - 0.5\,x + \text{scen}_u + J
+u^{tgt} = u^{\ast} - 0.5\,x + \text{scen}_u + J
 $$
 
 $$
@@ -264,7 +264,7 @@ $$
 **Taylor rule with discrete meetings.** Central banks look through one-off tariff price effects, so the rule uses core inflation $\pi^{core} = \pi - \pi^{\tau}$:
 
 $$
-i^{tgt} = r^* + \pi^{core} + 0.5\,(\pi^{core}-\pi^*) + 0.5\,x
+i^{tgt} = r^{\ast} + \pi^{core} + 0.5\,(\pi^{core}-\pi^{\ast}) + 0.5\,x
 $$
 
 With probability 0.67 per month (about 8 meetings a year), the bank moves by $d = i^{tgt} - i$:
@@ -277,7 +277,7 @@ With probability 0.67 per month (about 8 meetings a year), the bank moves by $d 
 **Term structure.** The term premium drifts up over time ($tp = tp_0 + 0.03\,(t-2026)$ in the US, $0.01$ in Canada). Canadian yields also follow US yields.
 
 $$
-y = y_{-1} + 0.12\big[0.4\,i + 0.6\,(r^*+\pi^*+0.3) + tp - y_{-1}\big] + 0.13\,z_c + [\text{CA}]\;0.35\,\Delta y^{US}
+y = y_{-1} + 0.12\big[0.4\,i + 0.6\,(r^{\ast}+\pi^{\ast}+0.3) + tp - y_{-1}\big] + 0.13\,z_c + [\text{CA}]\;0.35\,\Delta y^{US}
 $$
 
 The mortgage rate is the 10-year yield plus a spread held at its last historical value: $r^{mort} = y + \text{spread}$.
@@ -310,8 +310,8 @@ $$
 
 **Household, fiscal and trade behaviour:**
 
-- **Saving rate:** $s = s_0 + 0.4\max(0, u-u^*)$, with $s_0$ = 4.7% (US) and 5.5% (CA). People save more when jobs are scarce.
-- **Government spending (% of GDP):** $33.8$ (US) or $41.5 + 0.15\,(t-2026)$ (CA, ageing), plus $0.4\,(u-u^*)$ as automatic stabilisers, plus scenarios.
+- **Saving rate:** $s = s_0 + 0.4\max(0, u-u^{\ast})$, with $s_0$ = 4.7% (US) and 5.5% (CA). People save more when jobs are scarce.
+- **Government spending (% of GDP):** $33.8$ (US) or $41.5 + 0.15\,(t-2026)$ (CA, ageing), plus $0.4\,(u-u^{\ast})$ as automatic stabilisers, plus scenarios.
 - **US tariff:** $\tau^{US} \leftarrow \tau^{US} + 0.08\,(\tau^{target} - \tau^{US})$. The target depends on the July 2026 trade-review event (§5).
 - **US trade:** exports are $10.6\% + 0.06\,\varepsilon$ of GDP. Imports are $13.8\% - 0.1\,(\tau^{US}-11)$. The share of exports going to Canada is $b = 0.155$.
 - **Canadian trade:** exports are $31\%\,(0.78 + 0.22\,\text{WCS}/46) - 0.05\,(\tau^{US}-11)$ of GDP and imports are $32.5\%$. The share going to the US is $b$, which converges toward 0.66–0.72 depending on the trade review.
@@ -346,7 +346,7 @@ The macro drivers set the totals. The town accounting distributes them across in
 Industry $s$ has real output $Y_s = B_s R_s$. $B_s$ is its 2021 size (its share of GDP times $N_0 = \text{pop}_0 \times \text{GDP per person}_0$), and $R_s$ is a real index starting at 1. Each month every industry gets an annual growth deviation:
 
 $$
-a_s = \beta_s\,(g - \bar g_c) + \text{trend}_{s,c} + \text{shock}_s + \text{rate}_s\,(i - \pi - r^*) + \text{extra}_s + 1.2\,\varepsilon
+a_s = \beta_s\,(g - \bar g_c) + \text{trend}_{s,c} + \text{shock}_s + \text{rate}_s\,(i - \pi - r^{\ast}) + \text{extra}_s + 1.2\,\varepsilon
 $$
 
 - $\beta_s$ is how strongly the industry follows the business cycle, against the normal growth rate $\bar g$ (2.0 US / 1.7 CA). Construction is 1.7, autos 2.0 and government 0.
@@ -471,7 +471,7 @@ $$
 - **Mortgages:** grow at $\mathrm{clip}(0.45\,h + 2.5 - 0.5\,(r^{mort}-4.5),\; 0.5,\; 11)$% a year
 - **Consumer debt:** grows with nominal GDP
 
-Canadian households hold half their stocks in US equities, converted to CAD: $r^{eq}_{CA} = 0.5\,r^{TSX} + 0.5\,r^{S\&P\cdot fx}$.
+Canadian households hold half their stocks in US equities, converted to CAD: $r^{eq}_{CA} = 0.5\,r^{TSX} + 0.5\,r^{\text{US}\to\text{CAD}}$, where the second term is the S&P 500 return measured in Canadian dollars.
 
 **Net worth** is assets minus mortgages and consumer debt.
 
@@ -480,7 +480,7 @@ Canadian households hold half their stocks in US equities, converted to CAD: $r^
 **Business investment** falls when real rates are high:
 
 $$
-I^{bus} = \iota^{bus} N\,(1 - 0.02\,(i-\pi-r^*))
+I^{bus} = \iota^{bus} N\,(1 - 0.02\,(i-\pi-r^{\ast}))
 $$
 
 **Housing investment** follows house prices:
@@ -955,9 +955,9 @@ Added to the industry growth term $\text{shock}_s$ (pp/yr) while $t \in [\text{f
 | Starting GDP per person | 68,000 | 63,000 |
 | Labour-force participation $\ell$ | 0.485 | 0.537 |
 | Labour share $\lambda$ | 0.53 | 0.51 |
-| Neutral real rate $r^*$ | 0.8 | 0.5 |
-| NAIRU $u^*$ | 4.2 | 6.2 |
-| Inflation target $\pi^*$ | 2 | 2 |
+| Neutral real rate $r^{\ast}$ | 0.8 | 0.5 |
+| NAIRU $u^{\ast}$ | 4.2 | 6.2 |
+| Inflation target $\pi^{\ast}$ | 2 | 2 |
 | Term premium $tp_0$ | 0.8 | 0.5 |
 | Stock drift $\mu$ / volatility $\sigma$ (%) | 7.5 / 15.5 | 6.8 / 14 |
 | Dividend yield (%) | 1.5 | 2.8 |
