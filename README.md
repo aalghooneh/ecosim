@@ -1,20 +1,15 @@
----
-title: EcoSim
-emoji: 🏘️
-colorFrom: blue
-colorTo: red
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # EcoSim
 
 A monthly two-town macroeconomic simulator: **Liberty Falls** (the U.S. at 1/1000 scale) and **Maple Ridge** (Canada at 1/1000 scale), Jan 2021 – Jan 2031. 2021–2025 replays calibrated history; 2026 onward is a projection with random shocks.
 
-Type a scenario in plain English ("a war pushes oil to $120 for a year from March 2027", "the US puts a 25% tariff on Canadian steel") and a **free, local LLM** (via [Ollama](https://ollama.com)) turns it into simulation events. At the end of a run the model writes a narrative report. No API keys or paid services are needed.
+**Live:** https://aalghooneh.github.io/ecosim/
 
-If no model server is reachable, the app falls back to a built-in rule-based parser and a template report.
+Type a scenario in plain English ("a war pushes oil to $120 for a year from March 2027", "the US puts a 25% tariff on Canadian steel") and a **free LLM** turns it into simulation events. At the end of a run it writes a narrative report. No API keys or paid services are needed. The model runs in one of two places:
+
+- **In your browser** (the hosted site): click **Turn on AI** and [WebLLM](https://github.com/mlc-ai/web-llm) runs Qwen2.5‑3B on your GPU through WebGPU. It downloads ~2 GB once, which the browser caches, and needs a recent Chrome, Edge or Safari. Nothing leaves your device.
+- **On a server** (`npm start`): the Node server calls a local [Ollama](https://ollama.com) model.
+
+Without either, the app falls back to a built-in rule-based parser and a template report.
 
 ## Run locally
 
@@ -33,7 +28,13 @@ docker build -t ecosim .
 docker run -p 7860:7860 ecosim   # http://localhost:7860
 ```
 
-## Configuration
+## Deployment
+
+`.github/workflows/deploy.yml` runs on every push and pull request to `main`. It syntax-checks the code, checks that `js/plan-schema.json` matches `schema.mjs`, and runs a full headless simulation. On pushes to `main` it then publishes the static site (`index.html`, `css/`, `js/`) to GitHub Pages.
+
+If you change the scenario schema in `schema.mjs`, regenerate the browser copy with `node scripts/gen-schema.mjs`.
+
+## Configuration (server mode)
 
 | Variable | Default | Meaning |
 |---|---|---|

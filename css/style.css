@@ -198,6 +198,9 @@ footer { color: var(--muted); font-size: 11.5px; max-width: 1100px; }
 .sc-status { font-size: 12.5px; color: var(--muted); min-height: 0; }
 .sc-status.busy::before { content: ""; display: inline-block; width: 10px; height: 10px; border: 2px solid var(--gold); border-right-color: transparent; border-radius: 50%; margin-right: 8px; animation: spin 0.8s linear infinite; vertical-align: -1px; }
 .sc-status.err { color: var(--bad); }
+.ai-bar { font-size: 12.5px; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ai-bar[hidden] { display: none; }
+.ai-bar .btn { font-size: 12px; padding: 3px 10px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .sc-list { display: flex; flex-direction: column; gap: 6px; }
 .sc-card { background: linear-gradient(90deg, rgba(245,192,74,0.08), rgba(245,192,74,0.02)); border: 1px solid rgba(245,192,74,0.35); border-radius: 10px; padding: 8px 12px; font-size: 12.5px; }

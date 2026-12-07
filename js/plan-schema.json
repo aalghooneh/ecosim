@@ -1,0 +1,329 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "type": "object",
+ "properties": {
+  "title": {
+   "type": "string"
+  },
+  "interpretation": {
+   "type": "string",
+   "description": "2-4 sentences: how the request was translated into simulation inputs and what the engine will then propagate on its own"
+  },
+  "events": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "price_shock",
+       "macro_shock",
+       "sector_shock",
+       "tariff",
+       "new_node"
+      ]
+     },
+     "label": {
+      "type": "string",
+      "description": "Short label shown in the UI, e.g. \"War: oil → $80\""
+     },
+     "town": {
+      "type": "string",
+      "enum": [
+       "US",
+       "CA",
+       "both"
+      ]
+     },
+     "start": {
+      "type": "string",
+      "description": "Start month, YYYY-MM, between 2021-01 and 2030-12"
+     },
+     "months": {
+      "type": "number",
+      "description": "Duration in months; 0 = permanent"
+     },
+     "ramp": {
+      "type": "number",
+      "description": "Months to phase in (and phase out after the end); 1 = abrupt"
+     },
+     "variable": {
+      "type": "string",
+      "enum": [
+       "oil",
+       "metals",
+       "ag",
+       "fx",
+       "equities",
+       "gdp_growth",
+       "inflation",
+       "unemployment",
+       "house_price_growth",
+       "policy_rate",
+       "bond_yield",
+       "gov_spending",
+       "taxes",
+       "pop_growth",
+       "none"
+      ]
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "set",
+       "add",
+       "multiply",
+       "none"
+      ]
+     },
+     "value": {
+      "type": "number"
+     },
+     "sector": {
+      "type": "string",
+      "enum": [
+       "oil",
+       "mining",
+       "agri",
+       "util",
+       "constr",
+       "manu",
+       "auto",
+       "tech",
+       "fin",
+       "re",
+       "retail",
+       "trans",
+       "health",
+       "edu",
+       "hosp",
+       "prof",
+       "gov",
+       "media",
+       "none"
+      ]
+     },
+     "tariff_sectors": {
+      "type": "array",
+      "items": {
+       "type": "string",
+       "enum": [
+        "oil",
+        "mining",
+        "agri",
+        "util",
+        "constr",
+        "manu",
+        "auto",
+        "tech",
+        "fin",
+        "re",
+        "retail",
+        "trans",
+        "health",
+        "edu",
+        "hosp",
+        "prof",
+        "gov",
+        "media",
+        "none"
+       ]
+      }
+     },
+     "reemploy_pct": {
+      "type": "number",
+      "description": "sector_shock with jobs_pct only: % of laid-off workers who eventually find new work (default 50; e.g. \"only 30% find new jobs\" = 30)"
+     },
+     "jobs_pct": {
+      "type": "number",
+      "description": "sector_shock only: % change in jobs per unit of output in that sector (automation = negative)"
+     },
+     "tariff_rate": {
+      "type": "number"
+     },
+     "tariff_coverage_pct": {
+      "type": "number",
+      "description": "Share of that sector's cross-border exports the tariff covers, %"
+     },
+     "imposer": {
+      "type": "string",
+      "enum": [
+       "US",
+       "CA",
+       "none"
+      ]
+     },
+     "node": {
+      "anyOf": [
+       {
+        "type": "object",
+        "properties": {
+         "key": {
+          "type": "string",
+          "description": "short lowercase id, letters only"
+         },
+         "name": {
+          "type": "string"
+         },
+         "short": {
+          "type": "string",
+          "description": "Building label, max ~16 chars"
+         },
+         "icon": {
+          "type": "string",
+          "description": "one emoji"
+         },
+         "zone": {
+          "type": "string",
+          "enum": [
+           "ind",
+           "com",
+           "civ"
+          ]
+         },
+         "gdp_share_pct": {
+          "type": "number",
+          "description": "Size at maturity as % of town GDP"
+         },
+         "growth_pct": {
+          "type": "number",
+          "description": "Real growth per year after ramp-up"
+         },
+         "jobs_share_pct": {
+          "type": "number",
+          "description": "Share of town jobs at maturity, %"
+         },
+         "suppliers": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "sector": {
+             "type": "string",
+             "enum": [
+              "oil",
+              "mining",
+              "agri",
+              "util",
+              "constr",
+              "manu",
+              "auto",
+              "tech",
+              "fin",
+              "re",
+              "retail",
+              "trans",
+              "health",
+              "edu",
+              "hosp",
+              "prof",
+              "gov",
+              "media",
+              "H",
+              "port"
+             ]
+            },
+            "weight": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "sector",
+            "weight"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "customers": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "sector": {
+             "type": "string",
+             "enum": [
+              "oil",
+              "mining",
+              "agri",
+              "util",
+              "constr",
+              "manu",
+              "auto",
+              "tech",
+              "fin",
+              "re",
+              "retail",
+              "trans",
+              "health",
+              "edu",
+              "hosp",
+              "prof",
+              "gov",
+              "media",
+              "H",
+              "port"
+             ]
+            },
+            "weight": {
+             "type": "number"
+            }
+           },
+           "required": [
+            "sector",
+            "weight"
+           ],
+           "additionalProperties": false
+          }
+         }
+        },
+        "required": [
+         "key",
+         "name",
+         "short",
+         "icon",
+         "zone",
+         "gdp_share_pct",
+         "growth_pct",
+         "jobs_share_pct",
+         "suppliers",
+         "customers"
+        ],
+        "additionalProperties": false
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "required": [
+     "kind",
+     "label",
+     "town",
+     "start",
+     "months",
+     "ramp",
+     "variable",
+     "mode",
+     "value",
+     "sector",
+     "tariff_sectors",
+     "reemploy_pct",
+     "jobs_pct",
+     "tariff_rate",
+     "tariff_coverage_pct",
+     "imposer",
+     "node"
+    ],
+    "additionalProperties": false
+   }
+  }
+ },
+ "required": [
+  "title",
+  "interpretation",
+  "events"
+ ],
+ "additionalProperties": false
+}

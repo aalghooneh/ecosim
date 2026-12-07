@@ -355,15 +355,47 @@
   }
   function setStatus(msg, cls) { const el = $('scStatus'); el.innerHTML = msg; el.className = 'sc-status' + (cls ? ' ' + cls : ''); }
 
+  // ---------- AI backends: EcoSim server (Ollama) → in-browser model (WebLLM) → offline rules ----------
+  const WL = window.EcoWebLLM;
+  let serverAI = null;
+  const useBrowserAI = () => !serverAI && WL && WL.supported() && WL.enabled();
+  function aiBar(html) { const el = $('aiBar'); el.hidden = !html; el.innerHTML = html || ''; }
+  function renderAiBar() {
+    if (serverAI || !WL) return aiBar('');
+    if (!WL.supported()) return aiBar('🧠 Free-form AI scenarios need WebGPU (a recent Chrome, Edge or Safari). Using the rule-based parser.');
+    if (!WL.enabled()) return aiBar('🧠 Turn on the AI to understand free-form scenarios and write run reports. It runs privately in your browser (Qwen2.5-3B) and downloads ~2 GB once. <button class="btn" id="aiOn">Turn on AI</button>');
+    aiBar(`🧠 In-browser AI ${WL.isReady() ? 'ready' : 'on (loads on first use)'} · ${WL.MODEL.split('-q4')[0]} <button class="btn" id="aiOff">Turn off</button>`);
+  }
+  function aiProgress(r) { aiBar(`🧠 Loading the in-browser AI… <b>${Math.round((r.progress || 0) * 100)}%</b> <span class="muted">${String(r.text || '').replace(/</g, '&lt;').slice(0, 120)}</span>`); }
+  $('aiBar').onclick = (e) => {
+    if (e.target.id === 'aiOn') { WL.setEnabled(true); WL.load(aiProgress).then(renderAiBar, (err) => aiBar(`🧠 Could not load the in-browser AI: ${err.message}. <button class="btn" id="aiOn">Retry</button>`)); aiProgress({ progress: 0, text: 'starting…' }); }
+    if (e.target.id === 'aiOff') { WL.setEnabled(false); renderAiBar(); }
+  };
+  const serverCheck = (async () => {
+    if (location.protocol.startsWith('http')) {
+      try { const r = await fetch('/api/health', { cache: 'no-store' }); serverAI = r.ok && !!(await r.json()).ok; } catch { serverAI = false; }
+    } else serverAI = false;
+    renderAiBar();
+  })();
+
   async function interpret(prompt) {
     const ctx = scContext();
-    if (location.protocol.startsWith('http')) {
+    await serverCheck;
+    if (serverAI) {
       try {
         const r = await fetch('/api/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt, context: ctx }) });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.plan) return { plan: j.plan, source: `AI (${j.source})` };
         if (r.status !== 404 && r.status !== 405 && j.error) setStatus(`AI call failed (${j.error}). Using the offline parser instead.`, 'err');
       } catch (e) { /* server not available: fall through */ }
+    }
+    if (useBrowserAI()) {
+      try {
+        setStatus('The in-browser AI is reading your scenario…', 'busy');
+        const plan = await WL.interpret(prompt, ctx, aiProgress);
+        renderAiBar();
+        return { plan, source: `AI in your browser (${WL.MODEL.split('-q4')[0]})` };
+      } catch (e) { renderAiBar(); setStatus(`In-browser AI failed (${e.message}). Using the offline parser instead.`, 'err'); }
     }
     return { plan: window.EcoNLP.parse(prompt, { currentStart: ctx.current_start }), source: 'offline parser' };
   }
@@ -531,7 +563,7 @@
       out.push(row('WTI_oil', 'Oil'), row('US_real_gdp', 'U.S. real GDP'), row('CA_real_gdp', 'Canada real GDP'), row('US_unemployment', 'U.S. unemployment'), row('CA_unemployment', 'Canada unemployment'), row('US_inflation', 'U.S. inflation'), row('US_policy_rate', 'Fed rate'), row('CA_tax_revenue', 'Canada tax revenue'));
     }
     out.push('### The scorecard', `- Stocks: S&P ${U.stock_total_return_pct}% vs TSX ${C.stock_total_return_pct}% total return`, `- Prices: +${U.price_level_10y_pct}% vs +${C.price_level_10y_pct}%`, `- Unemployment at the end: ${U.unemployment_end_pct}% vs ${C.unemployment_end_pct}%`, `- Debt/GDP: ${U.debt_pct_gdp_end}% vs ${C.debt_pct_gdp_end}%`);
-    out.push('_(Template report. Run the Node server with Ollama for an AI-written narrative.)_');
+    out.push('_(Template report. Turn on the in-browser AI, or run the Node server with Ollama, for an AI-written narrative.)_');
     return out.join('\n\n');
   }
 
@@ -542,23 +574,29 @@
     const token = Symbol(); story = { key, text: '', source: 'The AI is writing…', busy: true, token };
     show();
     const facts = runFacts();
+    const append = (t) => { if (story.token !== token) throw new Error('superseded'); story.text += t; show(); };
     try {
-      if (!location.protocol.startsWith('http')) throw new Error('no server');
-      const r = await fetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facts }) });
-      if (!r.ok || !r.body) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
-      const reader = r.body.getReader(), dec = new TextDecoder();
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        if (story.token !== token) return; // superseded
-        story.text += dec.decode(value, { stream: true });
-        show();
-      }
-      story.source = 'written by a local AI model from this run’s data';
+      await serverCheck;
+      if (serverAI) {
+        const r = await fetch('/api/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ facts }) });
+        if (!r.ok || !r.body) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+        const reader = r.body.getReader(), dec = new TextDecoder();
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          append(dec.decode(value, { stream: true }));
+        }
+        story.source = 'written by a local AI model from this run’s data';
+      } else if (useBrowserAI()) {
+        await WL.report(facts, append, aiProgress);
+        renderAiBar();
+        story.source = 'written by an AI model running in your browser from this run’s data';
+      } else throw new Error('no AI');
     } catch (e) {
-      if (story.token !== token) return;
+      if (story.token !== token) return; // superseded
+      renderAiBar();
       story.text = offlineStory(facts);
-      story.source = `template report (${e.message === 'no server' ? 'server not running' : 'AI unavailable: ' + e.message})`;
+      story.source = `template report (${e.message === 'no AI' ? 'turn on the AI above the scenario box for a written narrative' : 'AI unavailable: ' + e.message})`;
     }
     story.busy = false; show();
   }
