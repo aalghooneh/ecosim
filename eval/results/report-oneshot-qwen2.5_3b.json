@@ -1,0 +1,89 @@
+{
+ "summary": {
+  "tag": "report-oneshot-qwen2.5_3b",
+  "strategy": "oneshot",
+  "model": "qwen2.5:3b",
+  "runs": 4,
+  "numbers": 135,
+  "unsupported": 20,
+  "grounded_pct": 85.2,
+  "invented_events": 3,
+  "avg_s": 51.5
+ },
+ "rows": [
+  {
+   "id": "seed2021-baseline",
+   "s": 35.2,
+   "calls": 1,
+   "words": 422,
+   "numbers": 37,
+   "unsupported": [
+    7833,
+    8000,
+    679000,
+    7500,
+    591000
+   ],
+   "invented_events": [
+    "invasion"
+   ],
+   "stats": {},
+   "text": "### The Scorecard\n- **Liberty Falls (US):** GDP growth of 25.3%, unemployment rate at 4.41%, stock market index ending at 7,833.\n- **Maple Ridge (CA):** GDP growth of 18.9%, unemployment rate at 5.82%, stock market index ending at 30,800.\n- **US Real GDP per capita:** $91,742\n- **Canada Real GDP per capita:** $53,130\n\n### The Story: A Decade of Surges and Slumps\n\nThe decade saw the two towns navigate a tumultuous landscape marked by surges in oil prices, geopolitical tensions, and technological advancements. Oil shocks were the defining feature, with the US experiencing significant economic fluctuations.\n\n#### 2021–2025: The Initial Calibrated Period\n- **March 2021:** With the rollout of vaccines, economies began to reopen but stayed under lockdowns.\n- **April 2021:** Third-wave lockdowns in Ontario led to a contraction in Canadian GDP.\n\n#### 2026–2030: The Oil Surge and Policy Responses\n- **June 2021:** The global chip shortage hit the auto sector, causing output cuts.\n- **February 2022:** Russia’s invasion of Ukraine pushed oil prices above $100/bbl. The Fed and Bank of Canada began raising interest rates.\n- **December 2022:** Canadian home prices peaked and then started to fall by over 12% from the February peak, impacting consumer spending.\n\n#### User Scenarios: Their Impact\n**Scenario A (User Scenario):**\n- GDP growth: +3.5%\n- Unemployment rate: 4.6%\n- Stock market index ending at 8,000.\n- Home prices increased by 12% from the baseline to $679,000.\n\n**Scenario B (User Scenario):**\n- GDP growth: +2.8%\n- Unemployment rate: 4.5%\n- Stock market index ending at 7,500.\n- Home prices decreased by 3% from the baseline to $591,000.\n\n### What Your Scenarios Changed\n**Scenario A (User Scenario):**\n- **US:** GDP growth of +3.5%, unemployment rate of 4.6%, stock market index ending at 8,000.\n- **Canada:** GDP growth of +2.8%, unemployment rate of 4.5%, stock market index ending at 7,500.\n\n**Scenario B (User Scenario):**\n- **US:** GDP growth of +2.8%, unemployment rate of 4.5%, stock market index ending at 7,500.\n- **Canada:** GDP growth of -3% and unemployment rate of 4.6%.\n\n### The Scorecard\n- **Liberty Falls (US):** GDP growth of 25.3%, unemployment rate at 4.41%, stock market index ending at 7,833.\n- **Maple Ridge (CA):** GDP growth of 18.9%, unemployment rate at 5.82%, stock market index ending at 30,800.\n\n### Conclusion: What to Try Next\nWith the oil price volatility and geopolitical tensions set to continue in the next decade, a scenario where both towns work together on energy diversification could be promising. This would not only stabilize oil prices but also strengthen economic resilience against shocks."
+  },
+  {
+   "id": "seed7-baseline",
+   "s": 25.2,
+   "calls": 1,
+   "words": 243,
+   "numbers": 32,
+   "unsupported": [
+    43,
+    87.5,
+    80,
+    86.2,
+    5.2,
+    86.9,
+    -0.5,
+    96.6,
+    23.7,
+    74.2
+   ],
+   "invented_events": [
+    "automation"
+   ],
+   "stats": {},
+   "text": "### The Scorecard\n- GDP per capita in the US grew by 43% to $95,763.\n- Home prices in the US surged 87.5% over a decade to $536,454.\n- Unemployment fell from 4.5% to 4.43%, dropping below Canada's rate of 4.41%.\n- The stock market saw significant fluctuations, with the S&P 500 down by 25% from its peak in early 2022.\n\n### What your scenarios changed\n**Scenario 1: WTI Oil Prices at $80**\n- **US**: Real GDP growth of 3.7%, unemployment rate of 4.3%, home prices up to 86.2%.\n- **CA**: Real GDP growth of 2.9%, unemployment rate of 5.2%, home prices up to 100%.\n**Scenario 2: Tariffs on Canada at 20%\n- **US**: Real GDP growth of 3.4%, unemployment rate of 4.7%, home prices up to 86.9%.\n- **CA**: Real GDP growth of -0.5%, unemployment rate of 6.1%, home prices down to 96.6%.\n\n### The Scorecard\n- GDP per capita in the US grew by 23.7% to $84,188.\n- Home prices in the US surged 74.2% over a decade to $501,687.\n- Unemployment fell from 4.5% to 4.2%, below Canada's rate of 4.41%.\n\n### Closing Line\nThe decade was marked by significant economic growth and volatility, with the US economy outpacing its Canadian counterpart in most metrics. Automation and AI had a mixed effect, benefiting workers' wages slightly but significantly increasing corporate profits. The next step could be exploring how different government policies or technological advancements might have influenced these outcomes further."
+  },
+  {
+   "id": "war-oil",
+   "s": 78.4,
+   "calls": 1,
+   "words": 631,
+   "numbers": 39,
+   "unsupported": [
+    9.73,
+    5.18,
+    3.98
+   ],
+   "invented_events": [
+    "crisis"
+   ],
+   "stats": {},
+   "text": "### The Story of the Decade in Liberty Falls and Maple Ridge\n\nIn just a decade, the economies of Liberty Falls (U.S.) and Maple Ridge (Canada) underwent seismic shifts defined by one defining event: the war that pushed WTI oil prices to $130 per barrel from March 2027. This price spike was not isolated but part of a cascade of events that reshaped economic landscapes in both towns.\n\n#### ### The Year of the Oil War (2027-2028)\n\n**### March 2027: War’s Impact on WTI**\nIn March 2027, when the war pushed WTI to $130 per barrel... In Liberty Falls, oil prices soared dramatically, pushing inflation into hyperinflationary territory. The central bank, already under pressure from rising inflation rates, found itself unable to raise interest rates further without risking a financial crisis. As a result, the policy rate peaked at 5.25% in July 2023 and reached an unprecedented 5.50% by September 2028.\n\n**### US Defense Spending**\nIn March 2027, when the war pushed WTI to $130... In Liberty Falls, the government responded with a significant increase in defense spending of +0.5% of GDP, as per the user scenario interpretation. This surge not only increased military expenditure but also led to higher defense-related contracts and procurement, creating new jobs in defense manufacturing and related industries.\n\n**### The Year of Policy Rate Adjustments (2028-2029)**\nIn September 2028, when Ottawa fast-tracked a major pipeline/LNG project as a \"nation-building\" investment... In Maple Ridge, the Bank of Canada cut rates from its peak of 5.00% to 2.50%, signaling a shift in monetary policy towards easing. The cuts were aimed at supporting economic growth and mitigating the negative effects of increased energy costs.\n\n**### US Tariffs on Canada (2027-2028)**\nIn March 2027, when the war pushed WTI to $130... In Liberty Falls, retaliatory tariffs took effect, doubling steel and aluminum duties from 50% to 100%. This led to a sharp decline in exports of manufactured goods, particularly those dependent on these raw materials. The factory output fell by 20%, resulting in 40,000 job losses across the manufacturing sector.\n\n**### Canada's Response**\nIn September 2028, when Ottawa fast-tracked a major pipeline/LNG project... In Maple Ridge, the Bank of Canada cut rates from its peak of 5.00% to 2.50%, signaling a shift in monetary policy towards easing. The cuts were aimed at supporting economic growth and mitigating the negative effects of increased energy costs.\n\n### What Your Scenarios Changed\n\n**### User Scenario: War: Oil → $130 (Mar 2027)**\n- **GDP Increase**: In Liberty Falls, GDP was projected to increase by +0.5% from baseline.\n- **Unemployment Rate**: Unemployment rose slightly, peaking at 4.62%, compared to the baseline of 4.41%.\n- **Inflation Impact**: Inflation spiked significantly higher, reaching an unprecedented peak of 9.73% in April 2027, nearly double the baseline of 5.18%.\n\n**### User Scenario: US Defense +0.5% GDP (Mar 2027)**\n- **GDP Increase**: In Liberty Falls, GDP was projected to increase by +0.5% from baseline.\n- **Unemployment Rate**: Unemployment rose slightly and peaked at 4.62%, compared to the baseline of 3.98%.\n- **Inflation Impact**: Inflation spiked significantly higher, reaching an unprecedented peak of 9.73% in April 2027, nearly double the baseline of 5.18%.\n\n### The Scorecard\n\n**US:**\n- GDP Growth: +2.6%\n- Unemployment Rate: 4.41%\n- Inflation (CPI): 9.73%\n- Policy Rate: 5.50%\n- Oil Prices: $130\n- Stock Market: -18% from peak\n\n**CA:**\n- GDP Growth: +2.6%\n- Unemployment Rate: 5.82%\n- Inflation (CPI): 9.73%\n- Policy Rate: 2.50%\n- Oil Prices: $130\n- Stock Market: -18% from peak\n\n### Closing Line\nIn Liberty Falls and Maple Ridge, the decade saw a tumultuous ride with oil prices soaring to unprecedented levels, leading to significant policy adjustments and economic shifts. The next step could be exploring scenarios that balance defense spending without risking financial instability or retaliatory tariffs on energy exports."
+  },
+  {
+   "id": "automation",
+   "s": 67.2,
+   "calls": 1,
+   "words": 220,
+   "numbers": 27,
+   "unsupported": [
+    0.6,
+    -0.63
+   ],
+   "invented_events": [],
+   "stats": {},
+   "text": "### The Scorecard\n\n- **Real GDP per capita**: US: $99,294 (vs baseline: +19.4%); CA: $64,889 (vs baseline: +5.2%)\n- **Stock Market Return**: US: 230% (vs baseline: +24%); CA: 197% (vs baseline: +18%)\n- **Home Prices Growth**: US: 69% (vs baseline: +23%); CA: 23% (vs baseline: +5.2%)\n- **Unemployment Rate**: US: 4.41% (vs baseline: -3.99pp); CA: 5.82% (vs baseline: -0.00pp)\n- **Inflation Rate**: US: -0.45% (vs baseline: +0.6%); CA: 0% (vs baseline: unchanged)\n\n### What Your Scenarios Changed\n\n#### Automation Scenario\n**Baseline:** \n- GDP per capita (US): $91,742  \n- Unemployment rate (US): 4.5%  \n- Inflation rate (US): 2.7%\n\n**Scenario Changes:**\n- **GDP per capita (US)**: $99,294 (up by +6.5%)  \n- **Unemployment rate (US)**: 3.97% (down by -0.63pp)  \n- **Inflation rate (US)**: -0.45% (unchanged)\n\n#### Key Effects:\n- Automation reduced wages for workers while boosting corporate profits, leading to a significant increase in stock prices.\n- The reduction in unemployment was due to increased automation efficiency but also the surge in home prices and GDP per capita boosted by higher productivity.\n- Inflation remained stable as productivity gains offset rising oil costs. \n\n### Closing Line\nTo continue this journey, consider exploring how different levels of automation could impact various sectors and what policy responses might be needed to mitigate any negative effects on workers' wages or corporate profits in the long term."
+  }
+ ]
+}

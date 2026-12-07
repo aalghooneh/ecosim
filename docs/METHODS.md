@@ -760,11 +760,21 @@ Results with `qwen2.5:3b` (same model, same machine):
 
 | Method | Tuning set (32) | Held-out set (12) |
 |---|---|---|
-| One-shot plan (before the harness) | 0.545 mean, 2 fully right | 0.686 mean, 5 fully right |
+| One-shot plan, as shipped before the harness | 0.545 mean, 2 fully right | not measured |
+| One-shot plan, with the date fix | 0.720 mean, 11 fully right | 0.686 mean, 5 fully right |
 | Harness | 1.000 mean, 32 fully right | 0.979 mean, 11 fully right |
 | Harness code only, model answers blanks | 0.845 mean, 24 fully right | not measured |
 
 The last row shows that most of the gain comes from deterministic parsing and checking; the model is still needed for routing, new-industry details and the size of unstated shocks.
+
+Reports, on 4 runs (two baselines, an oil war, an automation wave). Every number in the report is checked against the run's full facts:
+
+| Method | Numbers in report | Not in the facts | Invented events | Avg. time |
+|---|---|---|---|---|
+| One-shot report | 135 | 20 (85% grounded) | 3 ("invasion", "automation", "crisis") | 52 s |
+| Harness, section by section | 297 | 0 (100% grounded) | 0 | 58 s |
+
+In the harness runs, 4 of 22 sections needed a rewrite and 3 of those fell back to talking points, all in the scenario sections, which carry the most numbers.
 
 ### 8.8 Limits of the AI
 
