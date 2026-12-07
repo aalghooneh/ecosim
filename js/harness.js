@@ -69,7 +69,7 @@
     const dateRe = /\b(?:(early|mid|late|end of|start of|beginning of)[- ]?)?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?((?:19|20)\d\d)(?:-(\d{1,2}))?\b/g;
     let mm;
     while ((mm = dateRe.exec(t))) {
-      const y = +mm[3]; if (y < 2015 || y > 2031) continue;
+      const y = +mm[3]; if (y < 2006 || y > 2031) continue;
       let mo = 1;
       if (mm[4]) mo = +mm[4];
       else if (mm[2]) mo = MONTHS[mm[2]];
@@ -277,7 +277,7 @@ First write brief thinking, then a short title, then the events. "about" restate
       const p = ctx && ctx.period;
       if (setPeriod) {
         const want = p || { start: 2021, takeover: 2026, end: 2031 }; // callers without a period get the default
-        if (want.start !== D.T0 || want.takeover !== D.TP || want.end !== D.END) setPeriod(want);
+        if (want.start !== D.T0 || want.takeover !== D.TP || want.end !== D.END || !!want.known !== !!D.KNOWN) setPeriod(want);
       }
       PERIOD = { first: `${D.T0}-01`, last: `${(D.END || D.T0 + D.MONTHS / 12) - 1}-12` };
     }

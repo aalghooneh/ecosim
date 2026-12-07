@@ -2,9 +2,10 @@
 (function () {
   const { Sim, label, D, setPeriod, PERIOD_LIMITS } = window.EcoEngine;
   const ACT = window.ECO_ACTUALS;
-  // the simulated period and seed can come from the URL, so a run can be shared: ?start=2016&takeover=2017&end=2027&seed=7
+  // the simulated period and seed can come from the URL, so a run can be shared: ?start=2016&takeover=2017&end=2027&known=1&seed=7
+  // (known=1: events-aware backtest, the model is told the actual world prices, policy and critical events)
   const QS = new URLSearchParams(location.search);
-  try { setPeriod({ start: +QS.get('start') || undefined, takeover: +QS.get('takeover') || undefined, end: +QS.get('end') || undefined }); } catch { setPeriod(); }
+  try { setPeriod({ start: +QS.get('start') || undefined, takeover: +QS.get('takeover') || undefined, end: +QS.get('end') || undefined, known: QS.get('known') === '1' }); } catch { setPeriod(); }
   if (QS.get('seed')) document.getElementById('seed').value = QS.get('seed');
   const MS_PER_MONTH = 500; // 1× speed → 10 years in 60 seconds
   const COL = { US: '#4f8cff', CA: '#ff5a5f', US2: '#9cc0ff', CA2: '#ffa3a6', gold: '#f5c04a', green: '#2fd17c' };
@@ -53,7 +54,7 @@
   function actualFor(names) {
     if (!ACT || !names) return null;
     const key = `${D.T0}|${D.TP}|${D.END}|${names.join(',')}`;
-    actualCache = actualCache && actualCache.period === `${D.T0}|${D.TP}|${D.END}` ? actualCache : { period: `${D.T0}|${D.TP}|${D.END}` };
+    actualCache = actualCache && actualCache.period === `${D.T0}|${D.TP}|${D.END}|${D.KNOWN}` ? actualCache : { period: `${D.T0}|${D.TP}|${D.END}|${D.KNOWN}` };
     if (actualCache[key] !== undefined) return actualCache[key];
     const xs = []; for (let k = 0; k <= (D.END - D.TP) * 12; k++) xs.push(D.TP + k / 12);
     const ys = names.map((n) => (n ? xs.map((t) => actualAt(n, ymOfT(t))) : null)).map((a) => (a && a.some(Number.isFinite) ? a : null));
@@ -297,7 +298,7 @@
     let n = 0, err = 0, rw = 0, lastA = -1; const rw0 = sim.G.hist.fx[H - 1];
     for (let k = H; k <= last; k++) { const a = fx.ys[0][k - H]; if (!Number.isFinite(a)) continue; n++; lastA = k; err += Math.abs(sim.G.hist.fx[k] - a); rw += Math.abs(rw0 - a); }
     const dataEnd = fx.xs[fx.ys[0].reduce((j, v, i) => (Number.isFinite(v) ? i : j), 0)];
-    const lead = `The model takes over in <b>Jan ${D.TP}</b>. Thick faded lines on the charts show what actually happened (FRED data to ${label(Math.round((dataEnd - D.T0) * 12))}).`;
+    const lead = `The model takes over in <b>Jan ${D.TP}</b>${D.KNOWN ? ', <b>events-aware</b>: it is told the actual oil, metal and food prices, the US dollar, government spending, tariffs, population and the critical events (2008 crisis, COVID, shortages), and works out rates, inflation, jobs and USD/CAD itself' : ''}. Thick faded lines on the charts show what actually happened (FRED data to ${label(Math.round((dataEnd - D.T0) * 12))}).`;
     el.innerHTML = n ? `${lead} USD/CAD: model <b>${sim.G.hist.fx[lastA].toFixed(3)}</b> vs actual <b>${fx.ys[0][lastA - H].toFixed(3)}</b> in ${label(lastA)}; average gap <b>${(err / n).toFixed(3)}</b> (keeping the ${label(H - 1)} rate: ${(rw / n).toFixed(3)}).`
       : `${lead} Press Start or ⏭ to compare.`;
     el.hidden = false;
@@ -397,7 +398,7 @@
     return {
       seed: seedVal(), current_month: label(m), current_start: `${D.T0 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`,
       historical_until: label(D.HIST_MONTHS - 1), projection_from: label(D.HIST_MONTHS),
-      period: { start: D.T0, takeover: D.TP, end: D.END }, timeline: `${label(0)} – ${label(D.MONTHS)}`,
+      period: { start: D.T0, takeover: D.TP, end: D.END, known: !!D.KNOWN }, timeline: `${label(0)} – ${label(D.MONTHS)}`,
       current_values: { wti: +sim.G.wti.toFixed(1), wcs: +sim.G.wcs.toFixed(1), usdcad: +sim.G.fx.toFixed(3), fed: sim.macro.US.policy, boc: sim.macro.CA.policy },
       baseline_annual: baselineSummary(),
       existing_scenarios: scenarios.map((x) => x.plan.title),
@@ -633,6 +634,7 @@
     const q = new URLSearchParams(location.search);
     const def = D.T0 === 2021 && D.TP === 2026 && D.END === 2031;
     for (const [k, v] of [['start', D.T0], ['takeover', D.TP], ['end', D.END]]) def ? q.delete(k) : q.set(k, v);
+    D.KNOWN ? q.set('known', '1') : q.delete('known');
     seedVal() === 2021 ? q.delete('seed') : q.set('seed', seedVal());
     const qs = q.toString();
     history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
@@ -642,18 +644,19 @@
     $('pStart').innerHTML = opts(PERIOD_LIMITS.start[0], PERIOD_LIMITS.start[1], D.T0);
     $('pTake').innerHTML = opts(D.T0 + 1, PERIOD_LIMITS.takeover[1], D.TP);
     $('pEnd').innerHTML = opts(D.TP + 1, PERIOD_LIMITS.end[1], D.END);
+    $('pKnown').checked = !!D.KNOWN;
   }
   function changePeriod() {
     let start = +$('pStart').value, takeover = +$('pTake').value, end = +$('pEnd').value;
     takeover = Math.min(PERIOD_LIMITS.takeover[1], Math.max(takeover, start + 1));
     end = Math.min(PERIOD_LIMITS.end[1], Math.max(end, takeover + 1));
-    setPeriod({ start, takeover, end });
+    setPeriod({ start, takeover, end, known: $('pKnown').checked });
     fillPeriod(); drawTimeline(); syncUrl();
     charts.forEach((c) => c.setRange(D.T0, D.END, D.TP));
     reset();
   }
   fillPeriod();
-  ['pStart', 'pTake', 'pEnd'].forEach((id) => { $(id).onchange = changePeriod; });
+  ['pStart', 'pTake', 'pEnd', 'pKnown'].forEach((id) => { $(id).onchange = changePeriod; });
   $('modalX').onclick = () => $('modal').classList.add('hidden');
   document.querySelectorAll('#speed button').forEach((b) => b.onclick = () => {
     speed = Number(b.dataset.s);

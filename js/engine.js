@@ -1,6 +1,6 @@
 /* EcoSim v1 — simulation engine.
  * Monthly, two-town macro model. The period is configurable with setPeriod({start, takeover, end}):
- *   - start (Jan, 2016–2021) .. takeover: macro drivers follow published history (data.js, actuals.js)
+ *   - start (Jan, 2006–2021) .. takeover: macro drivers follow published history (data.js, actuals.js)
  *   - takeover (Jan, default 2026) onward: endogenous projection (IS curve, Phillips curve, Okun's law,
  *     Taylor rule, term structure, commodity/FX processes, equity GBM, random shocks)
  *   - Each town: 18 sectors, employment, wages, profits, taxes, government budget & debt,
@@ -51,34 +51,37 @@
   // ---------- simulated period ----------
   // start: first simulated year (Jan). takeover: first projected year (Jan); before it the drivers follow history.
   // end: the run stops at Jan of this year. The default 2021 → 2026 → 2031 is the calibrated setup.
-  const PERIOD_LIMITS = { start: [2016, 2021], takeover: [2017, 2026], end: [2018, 2031] };
+  const PERIOD_LIMITS = { start: [2006, 2021], takeover: [2007, 2026], end: [2008, 2031] };
   function setPeriod(o = {}) {
     const start = Math.round(o.start ?? 2021), takeover = Math.round(o.takeover ?? 2026), end = Math.round(o.end ?? 2031);
     if (!(start >= PERIOD_LIMITS.start[0] && start <= PERIOD_LIMITS.start[1])) throw new Error(`start must be ${PERIOD_LIMITS.start.join('–')}`);
     if (!(takeover > start && takeover <= PERIOD_LIMITS.takeover[1])) throw new Error(`takeover must be after start and at most ${PERIOD_LIMITS.takeover[1]}`);
     if (!(end > takeover && end <= PERIOD_LIMITS.end[1])) throw new Error(`end must be after takeover and at most ${PERIOD_LIMITS.end[1]}`);
-    D.T0 = start; D.TP = takeover; D.END = end;
+    D.T0 = start; D.TP = takeover; D.END = end; D.KNOWN = !!o.known;
     D.HIST_MONTHS = (takeover - start) * 12; D.MONTHS = (end - start) * 12;
     return getPeriod();
   }
-  const getPeriod = () => ({ start: D.T0, takeover: D.TP, end: D.END, histMonths: D.HIST_MONTHS, months: D.MONTHS });
+  const getPeriod = () => ({ start: D.T0, takeover: D.TP, end: D.END, known: !!D.KNOWN, histMonths: D.HIST_MONTHS, months: D.MONTHS });
   const isDefaultPeriod = () => D.TP === 2026;
 
   // Values the projection is anchored to at the takeover date. For the calibrated 2026 takeover these are the
   // hand-set constants. For any other takeover they are read from the data just before it, so a backtest never
   // uses information from after the takeover.
   function anchorsAt() {
+    const tl = D.TP - 1 / 12; // last historical month
+    const avg = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += lin(keys, tl - k / 12); return a / n; };
+    const avgS = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += stepv(keys, tl - k / 12); return a / n; };
+    // exchange-rate anchors: 3-month averages before the takeover (the FX equation works in changes from these)
+    const fxA = { fx0: avg(D.fx, 3), wti0: avg(D.wti, 3), usd0: avg(D.usd, 3), diff0: avgS(D.policy.US, 3) - avgS(D.policy.CA, 3) };
     if (isDefaultPeriod()) {
-      return { oil: 66, wcsDisc: -11.5, metals: 150, ag: 114, fx0: 1.37, wti0: 65, diff0: 1.25, wtiRef: 62, wcsRef: 47, wtiSec: 70, wcsSec: 55,
+      return { ...fxA, oil: 66, wcsDisc: -11.5, metals: 150, ag: 114, wtiRef: 62, wcsRef: 47, wtiSec: 70, wcsSec: 55,
         tariffBase: 2.4, caTariffPass: 0.05, spend: { US: 33.8, CA: 41.5 }, saving: { US: 4.7, CA: 5.5 }, xShare: { US: 10.6, CA: 31 }, mShare: { US: 13.8, CA: 32.5 },
         wcsX: 46, tariff0: { US: 11, CA: 1.3 }, bilUS: 0.155, usTariffTarget: 11, caBilTarget: 0.69, popFrozen: false };
     }
-    const tl = D.TP - 1 / 12; // last historical month
-    const avg = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += lin(keys, tl - k / 12); return a / n; };
     const wti12 = avg(D.wti, 12), disc12 = avg(D.wcsDisc, 12);
     return {
       oil: wti12, wcsDisc: disc12, metals: avg(D.metals, 12), ag: avg(D.ag, 12),
-      fx0: avg(D.fx, 3), wti0: avg(D.wti, 3), diff0: stepv(D.policy.US, tl) - stepv(D.policy.CA, tl),
+      ...fxA,
       wtiRef: wti12, wcsRef: wti12 + disc12, wtiSec: wti12, wcsSec: wti12 + disc12,
       tariffBase: lin(D.tariff.US, tl), caTariffPass: 0,
       spend: { US: lin(D.govSpend.US, tl), CA: lin(D.govSpend.CA, tl) }, saving: { US: lin(D.saving.US, tl), CA: lin(D.saving.CA, tl) },
@@ -176,7 +179,7 @@
       this.effects = [];         // active projected shocks
       this.fired = {};
       this.annual = [];
-      this.G = { hist: { wti: [], wcs: [], fx: [], metals: [], ag: [] } };
+      this.G = { hist: { wti: [], wcs: [], fx: [], metals: [], ag: [], usd: [] } };
       this.macro = {};
       this.cyc = { US: 0, CA: 0 };
       this.gap = { US: 0, CA: 0 };
@@ -231,6 +234,34 @@
     }
     addEffect(from, dur, c, type, val, sector) { this.effects.push({ from, to: from + dur, c, type, val, sector }); }
     news(m, town, text, proj) { this.events.push({ m, town, text, proj: !!proj, label: label(m) }); }
+
+    // events-aware backtest: announce the critical events after the takeover
+    knownEvents(m, t) {
+      const absM = D.T0 * 12 + m;
+      for (const c of D.critical) if (c.from && absM === c.from[0] * 12 + (c.from[1] - 1) * 3) this.news(m, 'both', 'Critical event (given to the model): ' + c.text, true);
+    }
+    // growth hit of a critical event in this month (annualized pp), from published GDP in the event's quarters
+    criticalG(m, c) {
+      if (!D.KNOWN || m < D.HIST_MONTHS) return 0;
+      const t = D.T0 + m / 12, y = Math.floor(t + 1e-9), q = Math.floor(((m % 12) + 1e-9) / 3) + 1;
+      for (const e of D.critical) {
+        if (!e.from) continue;
+        const k = y * 4 + q, k0 = e.from[0] * 4 + e.from[1], k1 = e.to[0] * 4 + e.to[1];
+        if (k >= k0 && k <= k1) return D.gdpQ[c][y][q - 1] - D.trendGrowth[c];
+        const after = t - (e.to[0] + e.to[1] / 4); // years since the event ended
+        if (e.drag && after >= 0 && after < e.dragYears) return e.drag[c] * (1 - after / e.dragYears);
+      }
+      return 0;
+    }
+
+    // extra inflation from a critical supply event in this month (pp), events-aware backtests only
+    criticalInfl(m, c) {
+      if (!D.KNOWN || m < D.HIST_MONTHS) return 0;
+      const t = D.T0 + m / 12;
+      let v = 0;
+      for (const e of D.critical) if (e.infl) v += lin(e.infl[c], t);
+      return v;
+    }
 
     rollProjectedEvents(m) {
       const pool = Array.from({ length: 12 }, () => this.rngEv.u());
@@ -336,18 +367,31 @@
       const prevWti = G.wti;
       if (m < D.HIST_MONTHS) {
         G.wtiCore = lin(D.wti, t); G.wcsDisc = lin(D.wcsDisc, t); G.fxCore = lin(D.fx, t);
-        G.metalsCore = lin(D.metals, t); G.agCore = lin(D.ag, t);
+        G.metalsCore = lin(D.metals, t); G.agCore = lin(D.ag, t); G.usd = lin(D.usd, t);
       } else {
         const yrs = t - D.TP, A = this.A;
-        const lnW = Math.log(G.wtiCore);
-        G.wtiCore = Math.exp(lnW + 0.06 * (Math.log(A.oil * 1.02 ** yrs) - lnW) + 0.085 * rng.n() + this.eff(m, 'both', 'oil'));
-        G.wcsDisc += 0.2 * (A.wcsDisc - G.wcsDisc) + 0.8 * rng.n();
-        // USD/CAD fair value: a weaker loonie when oil is cheap or when Canadian rates are low relative to US rates
-        const fair = A.fx0 - 0.004 * (G.wti - A.wti0) + 0.04 * (this.macro.US.policy - this.macro.CA.policy - A.diff0);
-        G.fxCore += 0.07 * (fair - G.fxCore) + 0.013 * G.fxCore * rng.n();
-        const lnM = Math.log(G.metalsCore);
-        G.metalsCore = Math.exp(lnM + 0.04 * (Math.log(A.metals * 1.025 ** yrs) - lnM) + 0.045 * rng.n() + this.eff(m, 'both', 'metals'));
-        G.agCore = Math.exp(Math.log(G.agCore) + 0.05 * (Math.log(A.ag * 1.02 ** yrs) - Math.log(G.agCore)) + 0.03 * rng.n());
+        if (D.KNOWN) {
+          // events-aware backtest: world prices and the world dollar follow what actually happened
+          G.wtiCore = lin(D.known.wti, t); G.wcsDisc = lin(D.wcsDisc, t);
+          G.metalsCore = lin(D.known.metals, t); G.agCore = lin(D.known.ag, t); G.usd = lin(D.usd, t);
+        } else {
+          const lnW = Math.log(G.wtiCore);
+          G.wtiCore = Math.exp(lnW + 0.06 * (Math.log(A.oil * 1.02 ** yrs) - lnW) + 0.085 * rng.n() + this.eff(m, 'both', 'oil'));
+          G.wcsDisc += 0.2 * (A.wcsDisc - G.wcsDisc) + 0.8 * rng.n();
+          const lnM = Math.log(G.metalsCore);
+          G.metalsCore = Math.exp(lnM + 0.04 * (Math.log(A.metals * 1.025 ** yrs) - lnM) + 0.045 * rng.n() + this.eff(m, 'both', 'metals'));
+          G.agCore = Math.exp(Math.log(G.agCore) + 0.05 * (Math.log(A.ag * 1.02 ** yrs) - Math.log(G.agCore)) + 0.03 * rng.n());
+          // the US dollar against other major currencies: a random walk (no forecastable direction), gently held
+          // near its level at the takeover so runs stay plausible over a decade
+          G.usd = Math.exp(Math.log(G.usd) + 0.01 * (Math.log(A.usd0) - Math.log(G.usd)) + 0.016 * rng.n());
+        }
+        // USD/CAD (fitted on 2006–2026 data, see docs/BACKTEST.md): the loonie follows the US dollar's moves
+        // against other currencies (70% pass-through), strengthens when oil rises (-0.10 in logs) and weakens
+        // when US policy rates rise relative to Canada's (+4% per point); it closes 60% of the gap each month
+        // US tariffs on Canadian goods also weaken the loonie (+0.3% per point of the average tariff rate)
+        const lnFair = Math.log(A.fx0) + 0.7 * Math.log(G.usd / A.usd0) - 0.1 * Math.log(prevWti / A.wti0)
+          + 0.04 * (this.macro.US.policy - this.macro.CA.policy - A.diff0) + 0.003 * (this.macro.US.tariff - A.tariff0.US);
+        G.fxCore = Math.exp(Math.log(G.fxCore) + 0.6 * (lnFair - Math.log(G.fxCore)) + 0.006 * rng.n());
       }
       // user scenario levels on top of the baseline paths
       G.wti = Math.max(5, this.uLevel(m, 'both', 'oil', G.wtiCore));
@@ -358,6 +402,15 @@
       G.wcs = Math.max(3, G.wti + G.wcsDisc);
       G.dlnOil = prevWti ? Math.log(G.wti / prevWti) : 0;
       G.dlnMet = prevMet ? Math.log(G.metals / prevMet) : 0;
+      G.dlnAg = this.prevAg ? Math.log(G.ag / this.prevAg) : 0; this.prevAg = G.ag;
+      // slow (3-year) moving averages of oil prices: economies adapt to a new oil price, so growth responds to oil
+      // relative to what it has been recently, not to a fixed reference level
+      const lw = Math.log(G.wtiCore), lc = Math.log(Math.max(3, G.wtiCore + G.wcsDisc));
+      if (!this.oilSlow) { // start from the three years of history before the run
+        const back = (f) => { let a = 0; for (let k = 36; k >= 1; k--) a += f(t - k / 12); return a / 36; };
+        this.oilSlow = { wti: back((u) => Math.log(lin(D.wti, u))), wcs: back((u) => Math.log(Math.max(3, lin(D.wti, u) + lin(D.wcsDisc, u)))) };
+      }
+      this.oilSlow.wti += (lw - this.oilSlow.wti) / 36; this.oilSlow.wcs += (lc - this.oilSlow.wcs) / 36;
       G.lnOilMult = Math.log(G.wti / G.wtiCore);
       this.oilTrans = G.lnOilMult - this.oilEma;
       this.oilEma += this.oilTrans / 18;
@@ -373,7 +426,10 @@
       for (const c of ['US', 'CA']) {
         const p = D.towns[c];
         // after a pre-2026 takeover, population growth is held at its last known rate (later immigration is hindsight)
-        const popG = lin(D.popGrowth[c], this.A.popFrozen && m >= D.HIST_MONTHS ? D.TP - 1 / 12 : t);
+        const popG = lin(D.popGrowth[c], this.A.popFrozen && !D.KNOWN && m >= D.HIST_MONTHS ? D.TP - 1 / 12 : t);
+        // newcomers add to the labour force at once, but spending, housing and hiring catch up over about two years
+        if (!this.popDem) this.popDem = {};
+        this.popDem[c] = this.popDem[c] === undefined ? popG : this.popDem[c] + (popG - this.popDem[c]) / 24;
         if (m < D.HIST_MONTHS) {
           const mc = {
             gAnn: histGrowth(c, m), infl: lin(D.cpi[c], t), u: lin(D.unemp[c], t),
@@ -425,33 +481,46 @@
         this.cyc[c] = 0.75 * this.cyc[c] + 0.6 * z[c];
         const coreWcs = G.wcs / Math.exp(G.lnOilMult), coreWti = G.wti / Math.exp(G.lnOilMult);
         const A = this.A;
-        const oilEff = (c === 'CA' ? clamp(2.5 * Math.log(coreWcs / A.wcsRef), -3, 3) : clamp(-0.2 * Math.log(coreWti / A.wtiRef), -0.5, 0.5))
+        const oilEff = (c === 'CA' ? clamp(2.5 * (Math.log(coreWcs) - this.oilSlow.wcs), -3, 3) : clamp(-0.2 * (Math.log(coreWti) - this.oilSlow.wti), -0.5, 0.5))
           + (c === 'CA' ? 1.3 : -0.9) * this.oilTrans;
         const usTariff = this.macro.US.tariff;
         const tariffDrag = c === 'CA' ? -0.06 * (usTariff - A.tariffBase) : -0.03 * (usTariff - A.tariffBase);
-        mc.gAnn = mc.gPot - 0.35 * (realRate - p.rN) - 0.15 * (this.gap[c] + 50 * this.autoShift[c]) + oilEff + tariffDrag * 0.6
-          + this.eff(m, c, 'g') + this.userG(m, c) + this.cyc[c] - 12 * 0.3 * (jobsU - ((this.jobsUPrev && this.jobsUPrev[c]) || 0))
+        mc.gAnn = mc.gPot - 0.9 * (popG - this.popDem[c]) - (p.isRate ?? 0.35) * (realRate - p.rN) - 0.15 * (this.gap[c] + 50 * this.autoShift[c]) + oilEff + tariffDrag * 0.6
+          + this.eff(m, c, 'g') + this.userG(m, c) + this.criticalG(m, c) + this.cyc[c] - 12 * 0.3 * (jobsU - ((this.jobsUPrev && this.jobsUPrev[c]) || 0))
           - 12 * 0.75 * 100 * (this.autoShift[c] - this.autoShiftPrev[c]); // wages -> retained profits: less consumer spending
         this.gap[c] += (mc.gAnn - mc.gPot) / 12;
         const gap = this.gap[c];
-        // Phillips curve with oil & tariff pass-through
+        // Phillips curve with oil, food, supply-shortage & tariff pass-through. The supply part is tracked separately
+        // (decaying like the rest of inflation) because central banks look through it.
+        const crit = this.criticalInfl(m, c), critPrev = this.criticalInfl(m - 1, c);
+        const supplyNow = (c === 'US' ? 3.5 : 3.0) * (G.dlnOil || 0) + 3.0 * (G.dlnAg || 0) + 0.93 * (crit - critPrev) + 0.07 * crit;
+        if (!this.supInf) this.supInf = { US: 0, CA: 0 };
+        this.supInf[c] = 0.93 * this.supInf[c] + supplyNow;
         const tariffPass = c === 'US' ? 0.03 * (usTariff - A.tariffBase) * Math.exp(-(t - D.TP) / 1.2) : A.caTariffPass * Math.exp(-(t - D.TP) / 1.0);
         mc.infl = pv.infl + 0.07 * (p.piStar + tariffPass - pv.infl) + 0.02 * gap
-          + (c === 'US' ? 3.5 : 3.0) * (G.dlnOil || 0) + 0.08 * rng.n() + 0.07 * this.uAdd(m, c, 'inflation') + 0.93 * dU('inflation') + (this.tx[c].infl - (this.txPrev ? this.txPrev[c].infl : 0));
+          + supplyNow + 0.08 * rng.n() + 0.07 * this.uAdd(m, c, 'inflation') + 0.93 * dU('inflation') + (this.tx[c].infl - (this.txPrev ? this.txPrev[c].infl : 0));
         // Okun's law
         // user unemployment shocks and automation displacement shift the level while active (not a one-off blip)
         const uTarget = p.nairu - 0.5 * gap + this.uAdd(m, c, 'unemployment') + jobsU;
-        mc.u = clamp(pv.u + 0.12 * (uTarget - pv.u) + 0.04 * rng.n() + 0.88 * dU('unemployment'), 2.5, 35);
+        // layoffs happen fast, hiring back is slow
+        mc.u = clamp(pv.u + (uTarget > pv.u ? 0.3 : 0.12) * (uTarget - pv.u) + 0.04 * rng.n() + 0.88 * dU('unemployment'), 2.5, 35);
         // Taylor rule, discrete 25bp moves at ~8 meetings/year
-        const coreInfl = mc.infl - tariffPass; // central banks look through one-time tariff effects
+        const coreInfl = mc.infl - tariffPass - this.supInf[c]; // central banks look through one-time tariff and supply effects
         const target = p.rN + coreInfl + 0.5 * (coreInfl - p.piStar) + 0.5 * gap;
         if (rng.u() < 0.67) {
           const d = target - pv.policy;
           let move = 0;
-          if (d > 0.35) move = 0.25;
+          if (d > 2.5) move = 0.75;            // far behind: big hikes (2022)
+          else if (d > 1.5) move = 0.5;
+          else if (d > 0.35) move = 0.25;
+          else if (d < -2 && gap < -2.5) move = Math.max(d, -1.5); // crisis: emergency cuts (2008, 2020)
           else if (d < -1.25 && gap < -1.5) move = -0.5;
           else if (d < -0.35) move = -0.25;
-          mc.policy = Math.max(c === 'US' ? 0.1 : 0.25, pv.policy + move);
+          // forward guidance: once at the floor, no lift-off until unemployment is back near normal and core
+          // inflation is at target (the Fed and BoC after 2009 and after 2020)
+          const floor = c === 'US' ? 0.1 : 0.25;
+          if (move > 0 && pv.policy <= floor + 0.05 && (mc.u > p.nairu + 0.5 || coreInfl < p.piStar)) move = 0;
+          mc.policy = Math.max(floor, pv.policy + move);
         }
         mc.policy = Math.max(0.1, this.uRate(m, c, 'policy_rate', mc.policy + dU('policy_rate')));
         // Term structure
@@ -482,7 +551,11 @@
         const slack = Math.max(0, mc.u - p.nairu);
         mc.saving = A.saving[c] + 0.4 * slack;
         mc.spend = A.spend[c] + (c === 'CA' ? 0.15 * (t - D.TP) : 0) + 0.4 * (mc.u - p.nairu) + this.uAdd(m, c, 'gov_spending');
-        if (c === 'US') {
+        if (D.KNOWN) {
+          // events-aware backtest: fiscal and trade policy follow what governments actually did
+          mc.spend = lin(D.govSpend[c], t) + this.uAdd(m, c, 'gov_spending');
+          mc.tariff = lin(D.tariff[c], t); mc.xShare = lin(D.exports[c], t); mc.mShare = lin(D.imports[c], t); mc.bil = lin(D.bilateral[c], t);
+        } else if (c === 'US') {
           mc.tariff = pv.tariff + 0.08 * (this.usTariffTarget - pv.tariff);
           mc.xShare = A.xShare.US + 0.2 * rng.n() * 0.3; mc.mShare = A.mShare.US - 0.1 * (mc.tariff - A.tariff0.US);
           mc.bil = A.bilUS;
@@ -986,14 +1059,15 @@
       if (this.done) return null;
       const m = ++this.m;
       const t = D.T0 + m / 12;
-      if (m >= D.HIST_MONTHS) this.rollProjectedEvents(m);
+      if (m >= D.HIST_MONTHS && !D.KNOWN) this.rollProjectedEvents(m);
+      if (m >= D.HIST_MONTHS && D.KNOWN) this.knownEvents(m, t);
       this.announceUserEvents(m);
       this.computeTariffs(m);
       this.globalStep(m, t);
       this.gapPrev = { ...this.gap };
       this.macroStep(m, t);
       this.lnOilMultPrev = this.G.lnOilMult;
-      for (const k of ['wti', 'wcs', 'fx', 'metals', 'ag']) this.G.hist[k].push(this.G[k]);
+      for (const k of ['wti', 'wcs', 'fx', 'metals', 'ag', 'usd']) this.G.hist[k].push(this.G[k]);
       this.townStep('US', m, t);
       this.townStep('CA', m, t);
       this.buildFlows();

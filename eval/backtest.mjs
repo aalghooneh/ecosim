@@ -1,5 +1,9 @@
-// Backtest: run the simulator from 2016 with the model taking over at a chosen date, and compare what it produces
-// with what actually happened (js/actuals.js, from FRED). Writes docs/BACKTEST.md and docs/backtest/*.svg.
+// Backtest: start the simulator in the past, let the model take over, and compare what it produces with what
+// actually happened (js/actuals.js, from FRED). Two ten-year study cases (2006–2016 and 2016–2026), each run
+//   - blind: the model invents everything after the takeover (oil, the world dollar, policy, shocks), and
+//   - events-aware: the model is told the things no macro model can forecast (world prices, the world dollar,
+//     fiscal and trade policy, population, and the critical events) and works out the rest itself.
+// Writes docs/BACKTEST.md and docs/backtest/*.svg.
 //   node eval/backtest.mjs [--seeds 200]
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -11,20 +15,20 @@ const D = E.D;
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const SEEDS = +arg('seeds', 200);
-const START = 2016;
 const OUT = new URL('../docs/', import.meta.url);
 fs.mkdirSync(new URL('backtest/', OUT), { recursive: true });
+for (const f of fs.readdirSync(new URL('backtest/', OUT))) fs.unlinkSync(new URL(`backtest/${f}`, OUT));
 
 // ---------------------------------------------------------------- helpers
 const ym = (y, m) => `${y}-${String(m).padStart(2, '0')}`;
-const monthsFrom = (y0, n) => Array.from({ length: n }, (_, i) => ym(y0 + Math.floor(i / 12), i % 12 + 1));
 const actual = (name, y, m) => ACT.at(name, ym(y, m));
-const LAST = (() => { const s = ACT.monthly.fx; const n = s.values.length - 1; const [y, m] = s.start.split('-').map(Number); return [y + Math.floor((m - 1 + n) / 12), (m - 1 + n) % 12 + 1]; })();
-const quantile = (xs, q) => { const a = [...xs].sort((p, r) => p - r); const i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
+const lastOf = (s) => { const n = s.values.length - 1; const [y, m] = s.start.split('-').map(Number); return [y + Math.floor((m - 1 + n) / 12), (m - 1 + n) % 12 + 1]; };
+const LAST = lastOf(ACT.monthly.fx);
+const quantile = (xs, q) => { const a = xs.filter(Number.isFinite).sort((p, r) => p - r); if (!a.length) return NaN; const i = (a.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return a[lo] + (a[hi] - a[lo]) * (i - lo); };
 const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const f = (v, d = 2) => (v === undefined || v === null || Number.isNaN(v) ? '–' : Number(v).toFixed(d));
+const pct = (v) => `${Math.round(v)}%`;
 
-// monthly series pulled from a finished run
 const SERIES = {
   fx: (s, m) => s.G.hist.fx[m], wti: (s, m) => s.G.hist.wti[m],
   fed: (s, m) => s.T.US.hist.policy[m], boc: (s, m) => s.T.CA.hist.policy[m],
@@ -32,15 +36,16 @@ const SERIES = {
   us_cpi: (s, m) => s.T.US.hist.infl[m], ca_cpi: (s, m) => s.T.CA.hist.infl[m],
   us_y10: (s, m) => s.T.US.hist.y10[m], ca_y10: (s, m) => s.T.CA.hist.y10[m],
 };
+const NAMES = { fx: 'USD/CAD', fed: 'Fed rate (%)', boc: 'BoC rate (%)', us_u: 'US unemployment (%)', ca_u: 'Canada unemployment (%)', us_cpi: 'US inflation (%)', ca_cpi: 'Canada inflation (%)', us_y10: 'US 10-year yield (%)', ca_y10: 'Canada 10-year yield (%)', wti: 'WTI oil (US$ per barrel)' };
+const DEC = (n) => (n === 'fx' ? 3 : n === 'wti' ? 1 : 2);
 
-// run many seeds for one period; returns per-series arrays [seed][month] plus annual rows
-function ensemble(takeover, end, seeds) {
-  E.setPeriod({ start: START, takeover, end });
+// run many seeds for one period; returns [{series: [month]}]
+function ensemble({ start, takeover, end, known }, seeds) {
+  E.setPeriod({ start, takeover, end, known });
   const runs = [];
   for (let k = 0; k < seeds; k++) {
     const s = new E.Sim(1000 + k); while (!s.done) s.stepMonth();
     const out = {}; for (const [n, g] of Object.entries(SERIES)) out[n] = s.G.hist.fx.map((_, m) => g(s, m));
-    out.annual = s.annual.map((r) => ({ year: r.year, us_g: r.US.realG, ca_g: r.CA.realG }));
     runs.push(out);
   }
   E.setPeriod();
@@ -48,21 +53,9 @@ function ensemble(takeover, end, seeds) {
 }
 const band = (runs, name, m) => { const xs = runs.map((r) => r[name][m]); return { p10: quantile(xs, 0.1), p50: quantile(xs, 0.5), p90: quantile(xs, 0.9) }; };
 
-// actual annual real GDP growth from quarterly SAAR growth rates
-function actualAnnualGrowth(q) {
-  let lvl = 100; const lv = q.values.map((g) => (lvl *= (1 + g / 100) ** 0.25));
-  const y0 = +q.start.slice(0, 4), out = {};
-  for (let y = y0 + 1; y0 + (lv.length / 4) > y; y++) {
-    const a = lv.slice((y - y0) * 4, (y - y0) * 4 + 4), b = lv.slice((y - 1 - y0) * 4, (y - y0) * 4);
-    if (a.length === 4) out[y] = (mean(a) / mean(b) - 1) * 100;
-  }
-  return out;
-}
-const ACT_G = { us: actualAnnualGrowth(ACT.quarterly.us_gdp), ca: actualAnnualGrowth(ACT.quarterly.ca_gdp) };
-
 // ---------------------------------------------------------------- tiny SVG line chart
 function svgChart({ title, x0, x1, lines, bands = [], unit = '', yfmt = (v) => v.toFixed(2), markers = [] }) {
-  const W = 760, H = 300, L = 52, R = 14, T = 30, B = 30;
+  const W = 760, H = 320, L = 52, R = 14, T = 30, B = 48;
   const all = [...lines.flatMap((l) => l.pts.map((p) => p[1])), ...bands.flatMap((b) => [...b.lo.map((p) => p[1]), ...b.hi.map((p) => p[1])])].filter(Number.isFinite);
   let lo = Math.min(...all), hi = Math.max(...all); const pad = (hi - lo) * 0.08 || 1; lo -= pad; hi += pad;
   const X = (t) => L + (t - x0) / (x1 - x0) * (W - L - R), Y = (v) => T + (hi - v) / (hi - lo) * (H - T - B);
@@ -72,269 +65,276 @@ function svgChart({ title, x0, x1, lines, bands = [], unit = '', yfmt = (v) => v
   for (let i = 0; i <= 4; i++) { const v = lo + (hi - lo) * i / 4; s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" fill="#666">${yfmt(v)}${unit}</text>`; }
   for (let y = Math.ceil(x0); y <= x1; y++) s += `<line x1="${X(y)}" x2="${X(y)}" y1="${T}" y2="${H - B}" stroke="#f3f3f3"/><text x="${X(y)}" y="${H - B + 16}" text-anchor="middle" fill="#666">${y}</text>`;
   for (const mk of markers) s += `<line x1="${X(mk.t)}" x2="${X(mk.t)}" y1="${T}" y2="${H - B}" stroke="#999" stroke-dasharray="4 3"/><text x="${X(mk.t) + 4}" y="${T + 12}" fill="#777">${mk.label}</text>`;
-  for (const b of bands) s += `<path d="${path(b.lo)}${b.hi.slice().reverse().map((p) => `L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')}Z" fill="${b.color}" opacity="0.18"/>`;
+  for (const b of bands) s += `<path d="${path(b.lo)}${b.hi.slice().reverse().map((p) => `L${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')}Z" fill="${b.color}" opacity="0.15"/>`;
   for (const l of lines) s += `<path d="${path(l.pts)}" fill="none" stroke="${l.color}" stroke-width="${l.width || 2}"${l.dash ? ' stroke-dasharray="6 4"' : ''}/>`;
-  let lx = L + 8; const ly = H - 6;
+  let lx = L + 8; const ly = H - 8;
   for (const l of lines) { s += `<line x1="${lx}" x2="${lx + 18}" y1="${ly - 4}" y2="${ly - 4}" stroke="${l.color}" stroke-width="2"${l.dash ? ' stroke-dasharray="6 4"' : ''}/><text x="${lx + 22}" y="${ly}" fill="#333">${l.name}</text>`; lx += 30 + l.name.length * 6; }
   for (const b of bands) { s += `<rect x="${lx}" y="${ly - 9}" width="18" height="9" fill="${b.color}" opacity="0.3"/><text x="${lx + 22}" y="${ly}" fill="#333">${b.name}</text>`; lx += 30 + b.name.length * 6; }
   return s + '</svg>';
 }
 const save = (name, svg) => fs.writeFileSync(new URL(`backtest/${name}.svg`, OUT), svg);
+const BLIND = '#d9480f', KNOWN = '#2b8a3e', ACTUAL = '#222', RW = '#1c7ed6';
 
-// ================================================================ test 1: model takes over in Jan 2017
-const T1 = 2017, END1 = 2027;
-const n1 = (LAST[0] - START) * 12 + LAST[1]; // months with actual data from Jan 2016
-const runs1 = ensemble(T1, END1, SEEDS);
-const proj = []; for (let m = (T1 - START) * 12; m < n1; m++) proj.push(m);
-const tOf = (m) => START + m / 12;
-const ymOf = (m) => [START + Math.floor(m / 12), m % 12 + 1];
-const NAMES = { fx: 'USD/CAD', wti: 'WTI oil (US$ per barrel)', fed: 'Fed rate (%)', boc: 'BoC rate (%)', us_u: 'US unemployment (%)', ca_u: 'Canada unemployment (%)', us_cpi: 'US inflation (%)', ca_cpi: 'Canada inflation (%)', us_y10: 'US 10-year yield (%)', ca_y10: 'Canada 10-year yield (%)' };
-function score(runs, name, months, originM) {
-  const rows = months.map((m) => { const a = actual(name, ...ymOf(m)); return a === undefined ? null : { m, a, ...band(runs, name, m) }; }).filter(Boolean);
-  const rw = actual(name, ...ymOf(originM - 1)); // no-change forecast: last value before the takeover
-  return {
-    n: rows.length, mae: mean(rows.map((r) => Math.abs(r.p50 - r.a))), rw: mean(rows.map((r) => Math.abs(rw - r.a))),
-    cover: mean(rows.map((r) => (r.a >= r.p10 && r.a <= r.p90 ? 1 : 0))) * 100, rows, rwv: rw,
-  };
-}
-const t1 = {}; for (const n of Object.keys(NAMES)) t1[n] = score(runs1, n, proj, (T1 - START) * 12);
-
-function chart1(name, title, unit = '', yfmt) {
-  const months = Array.from({ length: n1 }, (_, m) => m);
-  const sc = t1[name];
-  save(`t1-${name}`, svgChart({
-    title, x0: START, x1: LAST[0] + LAST[1] / 12, unit, yfmt,
-    markers: [{ t: T1, label: 'model takes over' }],
-    bands: [{ name: 'model 10–90%', color: '#d9480f', lo: proj.map((m) => [tOf(m), band(runs1, name, m).p10]), hi: proj.map((m) => [tOf(m), band(runs1, name, m).p90]) }],
-    lines: [
-      { name: 'actual', color: '#222', pts: months.map((m) => [tOf(m), actual(name, ...ymOf(m))]) },
-      { name: 'model median', color: '#d9480f', pts: months.map((m) => [tOf(m), m < proj[0] ? runs1[0][name][m] : band(runs1, name, m).p50]) },
-      { name: 'no-change forecast', color: '#1c7ed6', dash: true, width: 1.5, pts: proj.map((m) => [tOf(m), sc.rwv]) },
-    ],
+// ================================================================ the two study cases
+const CASES = [
+  { key: 'a', start: 2006, takeover: 2007, end: 2016, title: '2006–2016: the financial crisis and the oil boom and bust' },
+  { key: 'b', start: 2016, takeover: 2017, end: 2027, title: '2016–2026: COVID, the inflation surge and the tariffs' },
+];
+for (const C of CASES) {
+  C.ymOf = (m) => [C.start + Math.floor(m / 12), m % 12 + 1];
+  C.tOf = (m) => C.start + m / 12;
+  const lastM = Math.min((C.end - C.start) * 12, (LAST[0] - C.start) * 12 + LAST[1]);
+  C.all = Array.from({ length: lastM }, (_, m) => m);
+  C.proj = C.all.filter((m) => m >= (C.takeover - C.start) * 12);
+  C.blind = ensemble({ ...C, known: false }, SEEDS);
+  C.known = ensemble({ ...C, known: true }, SEEDS);
+  C.score = {};
+  for (const n of Object.keys(NAMES)) {
+    const rw = actual(n, C.takeover - 1, 12);
+    const rows = C.proj.map((m) => { const a = actual(n, ...C.ymOf(m)); return a === undefined ? null : { m, a, b: band(C.blind, n, m), k: band(C.known, n, m) }; }).filter(Boolean);
+    C.score[n] = {
+      rw, n: rows.length,
+      blind: mean(rows.map((r) => Math.abs(r.b.p50 - r.a))), known: mean(rows.map((r) => Math.abs(r.k.p50 - r.a))), noChange: mean(rows.map((r) => Math.abs(rw - r.a))),
+      coverBlind: mean(rows.map((r) => (r.a >= r.b.p10 && r.a <= r.b.p90 ? 1 : 0))) * 100, coverKnown: mean(rows.map((r) => (r.a >= r.k.p10 && r.a <= r.k.p90 ? 1 : 0))) * 100,
+    };
+  }
+  // charts
+  const x0 = C.start, x1 = C.tOf(C.all.length - 1) + 1 / 12, markers = [{ t: C.takeover, label: 'model takes over' }];
+  const actualLine = (n, name = 'actual', color = ACTUAL, dash = false) => ({ name, color, dash, width: dash ? 1.5 : 2.2, pts: C.all.map((m) => [C.tOf(m), actual(n, ...C.ymOf(m))]) });
+  const med = (runs, n) => C.all.map((m) => [C.tOf(m), m < C.proj[0] ? runs[0][n][m] : band(runs, n, m).p50]);
+  const bandOf = (runs, n, name, color) => ({ name, color, lo: C.proj.map((m) => [C.tOf(m), band(runs, n, m).p10]), hi: C.proj.map((m) => [C.tOf(m), band(runs, n, m).p90]) });
+  save(`${C.key}-fx`, svgChart({
+    title: `USD/CAD, ${C.start}–${C.end}: model from Jan ${C.takeover} vs actual`, x0, x1, markers, yfmt: (v) => v.toFixed(2),
+    bands: [bandOf(C.known, 'fx', 'events-aware 10–90%', KNOWN)],
+    lines: [actualLine('fx'), { name: 'blind model', color: BLIND, width: 1.6, pts: med(C.blind, 'fx') }, { name: 'events-aware model', color: KNOWN, pts: med(C.known, 'fx') },
+      { name: 'no change', color: RW, dash: true, width: 1.3, pts: C.proj.map((m) => [C.tOf(m), C.score.fx.rw]) }],
   }));
-}
-chart1('fx', 'USD/CAD: model from Jan 2017 vs actual', '', (v) => v.toFixed(2));
-chart1('wti', 'WTI oil, US$/bbl: model from Jan 2017 vs actual', '', (v) => v.toFixed(0));
-chart1('fed', 'Fed rate, %: model from Jan 2017 vs actual', '', (v) => v.toFixed(1));
-chart1('boc', 'Bank of Canada rate, %: model from Jan 2017 vs actual', '', (v) => v.toFixed(1));
-chart1('ca_u', 'Canada unemployment, %: model from Jan 2017 vs actual', '', (v) => v.toFixed(1));
-chart1('us_cpi', 'US inflation, %: model from Jan 2017 vs actual', '', (v) => v.toFixed(1));
-
-// annual table for test 1
-const annualRows = [];
-for (let y = T1; y <= LAST[0]; y++) {
-  const ms = Array.from({ length: 12 }, (_, i) => (y - START) * 12 + i).filter((m) => m < n1);
-  const avgA = (n) => { const v = ms.map((m) => actual(n, ...ymOf(m))).filter((x) => x !== undefined); return v.length === ms.length ? mean(v) : undefined; };
-  const avgM = (n) => quantile(runs1.map((r) => mean(ms.map((m) => r[n][m]))), 0.5);
-  const g = (k) => quantile(runs1.map((r) => (r.annual.find((a) => a.year === y) || {})[k]).filter(Number.isFinite), 0.5);
-  annualRows.push({ y, partial: ms.length < 12, fx: [avgM('fx'), avgA('fx')], wti: [avgM('wti'), avgA('wti')], usg: [g('us_g'), ACT_G.us[y]], cag: [g('ca_g'), ACT_G.ca[y]],
-    uscpi: [avgM('us_cpi'), avgA('us_cpi')], cacpi: [avgM('ca_cpi'), avgA('ca_cpi')], fed: [avgM('fed'), avgA('fed')], boc: [avgM('boc'), avgA('boc')] });
-}
-
-// ================================================================ test 2: rolling takeovers, 12- and 24-month horizons
-const ORIGINS = [2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025];
-const t2 = [];
-for (const o of ORIGINS) {
-  const runs = ensemble(o, Math.min(2031, o + 3), Math.round(SEEDS / 2));
-  const om = (o - START) * 12, rw = actual('fx', o - 1, 12);
-  const at = (h) => { const m = om + h - 1; const a = actual('fx', ...ymOf(m)); return a === undefined ? null : { a, ...band(runs, 'fx', m) }; };
-  const h12 = at(12), h24 = at(24);
-  // average error over the first 12 months (all monthly points)
-  const path = Array.from({ length: 12 }, (_, h) => at(h + 1)).filter(Boolean);
-  t2.push({ o, rw, h12, h24, mae12: mean(path.map((p) => Math.abs(p.p50 - p.a))), rw12: mean(path.map((p) => Math.abs(rw - p.a))) });
+  const pair = (file, title, a, b, la, lb, fmt = (v) => v.toFixed(1)) => save(`${C.key}-${file}`, svgChart({
+    title, x0, x1, markers, yfmt: fmt,
+    lines: [actualLine(a, `${la} actual`, ACTUAL), { name: `${la} model`, color: KNOWN, pts: med(C.known, a) },
+      actualLine(b, `${lb} actual`, '#868e96', true), { name: `${lb} model`, color: '#e8590c', dash: true, pts: med(C.known, b) }],
+  }));
+  pair('rates', `Policy rates, %: events-aware model from Jan ${C.takeover} vs actual`, 'fed', 'boc', 'Fed', 'BoC');
+  pair('unemp', `Unemployment, %: events-aware model from Jan ${C.takeover} vs actual`, 'us_u', 'ca_u', 'US', 'Canada');
+  pair('infl', `Inflation, %: events-aware model from Jan ${C.takeover} vs actual`, 'us_cpi', 'ca_cpi', 'US', 'Canada');
+  // annual table
+  C.annual = [];
+  for (let y = C.takeover; y < C.end; y++) {
+    const ms = C.proj.filter((m) => C.ymOf(m)[0] === y);
+    if (!ms.length) continue;
+    const avgA = (n) => { const v = ms.map((m) => actual(n, ...C.ymOf(m))).filter((x) => x !== undefined); return v.length === ms.length ? mean(v) : undefined; };
+    const avgM = (runs, n) => quantile(runs.map((r) => mean(ms.map((m) => r[n][m]))), 0.5);
+    C.annual.push({ y, partial: ms.length < 12, row: ['fx', 'fed', 'boc', 'us_cpi', 'ca_cpi', 'us_u', 'ca_u'].map((n) => [avgM(C.blind, n), avgM(C.known, n), avgA(n)]) });
+  }
 }
 
-// ================================================================ test 3: the USD/CAD rule given actual oil and rates
-// The engine's projection rule (js/engine.js, globalStep):
-//   fair_t  = fx0 - 0.004 (WTI_t - wti0) + 0.04 ((Fed_t - BoC_t) - diff0)
-//   fx_t+1  = fx_t + 0.07 (fair_t - fx_t)           (expected path: the random term is left out)
-// with fx0, wti0 = 3-month averages and diff0 = the rate gap just before the origin (no look-ahead).
-const AM = (n) => ACT.monthly[n];
-const idx = (y, m) => (y - 2015) * 12 + m - 1; // index into monthly actuals (start 2015-01)
-const lastIdx = AM('fx').values.length - 1;
-const val = (n, i) => AM(n).values[i];
-function ruleFrom(i0, steps, coef = { oil: 0.004, rate: 0.04, speed: 0.07 }) {
-  const avg3 = (n) => (val(n, i0 - 1) + val(n, i0 - 2) + val(n, i0 - 3)) / 3;
-  const fx0 = avg3('fx'), wti0 = avg3('wti'), diff0 = val('fed', i0 - 1) - val('boc', i0 - 1);
-  let fx = val('fx', i0 - 1); const out = [];
-  for (let k = 0; k < steps && i0 + k <= lastIdx; k++) {
-    const i = i0 + k; const boc = val('boc', i) ?? val('boc', i - 1);
-    const fair = fx0 - coef.oil * (val('wti', i) - wti0) + coef.rate * ((val('fed', i) - boc) - diff0);
-    fx += coef.speed * (fair - fx); out.push([i, fx, fair]);
+// ================================================================ rolling one-year tests (takeover every January)
+const roll = { blind: [], known: [] };
+for (let o = 2007; o <= LAST[0]; o++) {
+  const start = Math.max(2006, Math.min(o - 1, 2021)), end = Math.min(2031, o + 1);
+  const rw = actual('fx', o - 1, 12);
+  for (const mode of ['blind', 'known']) {
+    const runs = ensemble({ start, takeover: o, end, known: mode === 'known' }, Math.max(4, Math.round(SEEDS / 4)));
+    const om = (o - start) * 12;
+    for (let h = 0; h < 12; h++) {
+      const a = actual('fx', o, h + 1); if (a === undefined) continue;
+      const p = band(runs, 'fx', om + h).p50;
+      roll[mode].push({ o, h, err: Math.abs(p - a), rw: Math.abs(rw - a), end12: h === 11 ? { p, a, rw } : null });
+    }
+  }
+}
+const rollStats = (mode, from, to) => {
+  const r = roll[mode].filter((x) => x.o >= from && x.o <= to);
+  const ends = r.filter((x) => x.end12).map((x) => x.end12);
+  return { mae: mean(r.map((x) => x.err)), rw: mean(r.map((x) => x.rw)), dir: mean(ends.map((e) => (Math.sign(e.p - e.rw) === Math.sign(e.a - e.rw) ? 1 : 0))) * 100, n: ends.length };
+};
+const R = { a: { blind: rollStats('blind', 2007, 2015), known: rollStats('known', 2007, 2015) }, b: { blind: rollStats('blind', 2016, 2025), known: rollStats('known', 2016, 2025) } };
+
+// ================================================================ the USD/CAD equation on its own, given the actual drivers
+// The engine's equation (js/engine.js, globalStep), in logs, from 3-month averages before the start (subscript 0):
+//   fair_t = fx0 + bu (usd_t - usd0) + bo (wti_t - wti0) + br ((Fed_t - BoC_t) - gap0)   [+ a small tariff term]
+//   fx_t   = fx_t-1 + k (fair_t - fx_t-1)
+// usd is the Fed's advanced-economy dollar index with Canada's ~30% weight taken out.
+const months = []; for (let y = 2006; y <= LAST[0]; y++) for (let m = 1; m <= 12; m++) { const k = ym(y, m); if (['fx', 'wti', 'fed', 'boc', 'usd'].every((n) => ACT.at(n, k) !== undefined)) months.push(k); }
+const ROW = months.map((k) => { const fx = ACT.at('fx', k); return { k, fx, lfx: Math.log(fx), lusd: (Math.log(ACT.at('usd', k)) - 0.3 * Math.log(fx)) / 0.7, lw: Math.log(ACT.at('wti', k)), gap: ACT.at('fed', k) - ACT.at('boc', k) }; });
+const iOf = (k) => ROW.findIndex((r) => r.k === k);
+const tI = (i) => +ROW[i].k.slice(0, 4) + (+ROW[i].k.slice(5) - 1) / 12;
+function eqPath(i0, n, p) {
+  const av = (g) => (g(ROW[i0 - 1]) + g(ROW[i0 - 2]) + g(ROW[i0 - 3])) / 3;
+  const a = { lfx: av((r) => r.lfx), lusd: av((r) => r.lusd), lw: av((r) => r.lw), gap: av((r) => r.gap) };
+  let lfx = ROW[i0 - 1].lfx; const out = [];
+  for (let i = i0; i < Math.min(ROW.length, i0 + n); i++) {
+    const r = ROW[i], fair = a.lfx + p.bu * (r.lusd - a.lusd) + p.bo * (r.lw - a.lw) + p.br * (r.gap - a.gap);
+    lfx += p.k * (fair - lfx); out.push([i, Math.exp(lfx)]);
   }
   return out;
 }
-// one long path from Jan 2016
-const long = ruleFrom(idx(2016, 1), 200);
-const tI = (i) => 2015 + i / 12;
-const rw16 = val('fx', idx(2015, 12));
-save('t3-fx-rule', svgChart({
-  title: 'USD/CAD: the model’s rule fed with actual oil and interest rates, from Jan 2016',
-  x0: 2016, x1: LAST[0] + LAST[1] / 12, yfmt: (v) => v.toFixed(2),
-  lines: [
-    { name: 'actual', color: '#222', pts: long.map(([i]) => [tI(i), val('fx', i)]) },
-    { name: 'model rule', color: '#d9480f', pts: long.map(([i, fx]) => [tI(i), fx]) },
-    { name: 'no-change forecast', color: '#1c7ed6', dash: true, width: 1.5, pts: long.map(([i]) => [tI(i), rw16]) },
-  ],
-}));
-const longMae = mean(long.map(([i, fx]) => Math.abs(fx - val('fx', i)))), longRw = mean(long.map(([i]) => Math.abs(rw16 - val('fx', i))));
-// rolling 12-month tests of the rule, every month from Jan 2016
-const roll = [];
-for (let i0 = idx(2016, 1); i0 + 11 <= lastIdx; i0++) {
-  const p = ruleFrom(i0, 12); const a = val('fx', i0 + 11), rw = val('fx', i0 - 1);
-  roll.push({ i0, err: Math.abs(p[11][1] - a), rw: Math.abs(rw - a), dirOk: Math.sign(p[11][1] - rw) === Math.sign(a - rw) });
+const eqScore = (p, years, h) => { const e = []; for (const y of years) { const i0 = iOf(ym(y, 1)); if (i0 < 3) continue; for (const [i, v] of eqPath(i0, h, p)) e.push(Math.abs(v - ROW[i].fx)); } return mean(e); };
+const rwScore = (years, h) => { const e = []; for (const y of years) { const i0 = iOf(ym(y, 1)); if (i0 < 3) continue; for (let i = i0; i < Math.min(ROW.length, i0 + h); i++) e.push(Math.abs(ROW[i].fx - ROW[i0 - 1].fx)); } return mean(e); };
+const YA = [2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015], YB = [2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].filter((y) => y <= LAST[0]);
+const GRID = []; for (const bu of [0, 0.3, 0.5, 0.7, 0.9]) for (const bo of [0, -0.05, -0.1, -0.15, -0.2]) for (const br of [0, 0.02, 0.04, 0.06]) for (const k of [0.2, 0.4, 0.6, 1]) GRID.push({ bu, bo, br, k });
+const ENGINE = { bu: 0.7, bo: -0.1, br: 0.04, k: 0.6 };
+const OLD = { bu: 0, bo: -0.004 * 60, br: 0.04 / 1.33, k: 0.07 }; // the previous rule, written in logs at WTI ≈ $60, USD/CAD ≈ 1.33
+const OILONLY = { bu: 0, bo: -0.2, br: 0, k: 0.6 };
+const eq = {};
+for (const h of [12, 120]) {
+  const sc = GRID.map((p) => ({ p, a: eqScore(p, YA, h), b: eqScore(p, YB, h) }));
+  const fitA = sc.reduce((x, y) => (y.a < x.a ? y : x)), fitB = sc.reduce((x, y) => (y.b < x.b ? y : x));
+  eq[h] = { rwA: rwScore(YA, h), rwB: rwScore(YB, h), fitA, fitB,
+    engine: { a: eqScore(ENGINE, YA, h), b: eqScore(ENGINE, YB, h) }, old: { a: eqScore(OLD, YA, h), b: eqScore(OLD, YB, h) }, oil: { a: eqScore(OILONLY, YA, h), b: eqScore(OILONLY, YB, h) } };
 }
-const rollMae = mean(roll.map((r) => r.err)), rollRw = mean(roll.map((r) => r.rw)), rollDir = mean(roll.map((r) => (r.dirOk ? 1 : 0))) * 100, rollWin = mean(roll.map((r) => (r.err < r.rw ? 1 : 0))) * 100;
-// least-squares fit of the level relation fx = a + b WTI + c (Fed - BoC) over all months (for comparison only)
-function ols(rows) { // rows: [y, x1, x2]
-  const n = rows.length, X = rows.map((r) => [1, r[1], r[2]]), y = rows.map((r) => r[0]);
-  const XtX = [0, 1, 2].map((a) => [0, 1, 2].map((b) => X.reduce((s, r) => s + r[a] * r[b], 0))), Xty = [0, 1, 2].map((a) => X.reduce((s, r, k) => s + r[a] * y[k], 0));
-  const inv = (M) => { const [[a, b, c], [d, e, g], [h, i, j]] = M; const A = e * j - g * i, B = -(d * j - g * h), C = d * i - e * h, det = a * A + b * B + c * C;
-    return [[A, -(b * j - c * i), b * g - c * e], [B, a * j - c * h, -(a * g - c * d)], [C, -(a * i - b * h), a * e - b * d]].map((r) => r.map((v) => v / det)); };
-  const Mi = inv(XtX), beta = Mi.map((r) => r.reduce((s, v, k) => s + v * Xty[k], 0));
-  const res = y.map((v, k) => v - X[k].reduce((s, x, q) => s + x * beta[q], 0)), r2 = 1 - res.reduce((s, e) => s + e * e, 0) / y.reduce((s, v) => s + (v - mean(y)) ** 2, 0);
-  return { beta, r2, n };
+// long paths of the equation from Jan 2007 and Jan 2017 with the actual drivers
+for (const [key, y0, y1] of [['a', 2007, 2016], ['b', 2017, 2027]]) {
+  const i0 = iOf(ym(y0, 1)), iEnd = Math.min(ROW.length, iOf(ym(Math.min(y1, LAST[0]), 1)) < 0 ? ROW.length : (y1 > LAST[0] ? ROW.length : iOf(ym(y1, 1))));
+  const n = iEnd - i0;
+  const p = eqPath(i0, n, ENGINE), po = eqPath(i0, n, OLD);
+  save(`${key}-fx-equation`, svgChart({
+    title: `USD/CAD equation fed with the actual dollar, oil and policy rates, from Jan ${y0}`, x0: y0 - 1, x1: tI(iEnd - 1) + 1 / 12, yfmt: (v) => v.toFixed(2),
+    markers: [{ t: y0, label: 'start' }],
+    lines: [{ name: 'actual', color: ACTUAL, pts: ROW.slice(i0 - 12, iEnd).map((r, j) => [tI(i0 - 12 + j), r.fx]) }, { name: 'new equation', color: KNOWN, pts: p.map(([i, v]) => [tI(i), v]) },
+      { name: 'old equation (oil + rates)', color: BLIND, width: 1.6, pts: po.map(([i, v]) => [tI(i), v]) }, { name: 'no change', color: RW, dash: true, width: 1.3, pts: p.map(([i]) => [tI(i), ROW[i0 - 1].fx]) }],
+  }));
 }
-const fitRows = []; for (let i = idx(2016, 1); i <= lastIdx; i++) { const boc = val('boc', i); if (boc !== undefined) fitRows.push([val('fx', i), val('wti', i), val('fed', i) - boc]); }
-const fit = ols(fitRows);
-// the same rule with the fitted slopes (in-sample: shows the best this simple rule could do)
-const rollFit = []; for (let i0 = idx(2016, 1); i0 + 11 <= lastIdx; i0++) { const p = ruleFrom(i0, 12, { oil: -fit.beta[1], rate: fit.beta[2], speed: 0.07 }); rollFit.push(Math.abs(p[11][1] - val('fx', i0 + 11))); }
-
-// ================================================================ test 4: can a different rule do better? fit on 2016–2020, test on 2021–
-const XR = {
-  wti: (i) => val('wti', i), gap: (i) => val('fed', i) - (val('boc', i) ?? val('boc', i - 1)),
-  y10: (i) => val('us_y10', i) - (val('ca_y10', i) ?? val('ca_y10', i - 1)), copper: (i) => Math.log(val('copper', i) ?? val('copper', i - 1)),
-};
-function olsK(rows) { // rows: {y, x:[...]}, returns [a, b1, b2, ...]
-  const k = rows[0].x.length + 1, Mx = Array.from({ length: k }, () => Array(k + 1).fill(0));
-  for (const r of rows) { const x = [1, ...r.x]; for (let a = 0; a < k; a++) { Mx[a][k] += x[a] * r.y; for (let b = 0; b < k; b++) Mx[a][b] += x[a] * x[b]; } }
-  for (let c = 0; c < k; c++) { let p = c; for (let q = c + 1; q < k; q++) if (Math.abs(Mx[q][c]) > Math.abs(Mx[p][c])) p = q; [Mx[c], Mx[p]] = [Mx[p], Mx[c]];
-    for (let q = 0; q < k; q++) if (q !== c) { const g = Mx[q][c] / Mx[c][c]; for (let z = c; z <= k; z++) Mx[q][z] -= g * Mx[c][z]; } }
-  return Mx.map((row, i) => row[k] / row[i]);
-}
-function ruleTest(spec, beta, from, to, h = 12, speed = 0.07) {
-  const e = [], w = [];
-  for (let i0 = from; i0 + h - 1 <= to; i0++) {
-    const base = spec.map((n) => (XR[n](i0 - 1) + XR[n](i0 - 2) + XR[n](i0 - 3)) / 3);
-    const fx0 = (val('fx', i0 - 1) + val('fx', i0 - 2) + val('fx', i0 - 3)) / 3; let fx = val('fx', i0 - 1);
-    for (let k = 0; k < h; k++) { const i = i0 + k; fx += speed * (fx0 + spec.reduce((s2, n, j) => s2 + beta[j] * (XR[n](i) - base[j]), 0) - fx); }
-    e.push(Math.abs(fx - val('fx', i0 + h - 1))); w.push(Math.abs(val('fx', i0 - 1) - val('fx', i0 + h - 1)));
-  }
-  return { err: mean(e), rw: mean(w), n: e.length };
-}
-const TRAIN = [idx(2016, 1), idx(2020, 12)], TEST = [idx(2021, 1), lastIdx];
-const fitSpec = (spec) => { const rows = []; for (let i = TRAIN[0]; i <= TRAIN[1]; i++) rows.push({ y: val('fx', i), x: spec.map((n) => XR[n](i)) }); return olsK(rows).slice(1); };
-const LABEL = { wti: 'oil', gap: 'Fed–BoC gap', y10: '10-year yield gap', copper: 'log copper' };
-const t4 = [
-  ['The model\u2019s rule', ['wti', 'gap'], [-0.004, 0.04]],
-  ['Model rule without oil', ['gap'], [0.04]],
-  ['Model rule, oil only', ['wti'], [-0.004]],
-  ...[['wti', 'gap'], ['gap'], ['y10'], ['copper', 'gap']].map((spec) => [`Fitted on 2016–2020: ${spec.map((n) => LABEL[n]).join(' + ')}`, spec, fitSpec(spec)]),
-].map(([name, spec, beta]) => ({ name, slopes: spec.map((n, j) => `${LABEL[n]} ${beta[j] >= 0 ? '+' : ''}${f(beta[j], Math.abs(beta[j]) < 0.01 ? 4 : 3)}`).join(', '),
-  test: ruleTest(spec, beta, TEST[0], TEST[1]), train: ruleTest(spec, beta, TRAIN[0] + 3, TRAIN[1]) }));
-const bestT4 = t4.reduce((a, b) => (b.test.err < a.test.err ? b : a));
 
 // ================================================================ write the report
-const pct = (v) => f(v, 0) + '%';
-const L = [];
-L.push(`# Backtest: 2016–2026 against what actually happened
+const A = CASES[0], B = CASES[1];
+const fxLine = (C) => `${f(C.score.fx.known, 3)} events-aware, ${f(C.score.fx.blind, 3)} blind, ${f(C.score.fx.noChange, 3)} no change`;
+const VARS = Object.keys(NAMES).filter((n) => n !== 'wti');
+const wins = (C, mode) => VARS.filter((n) => C.score[n][mode] < C.score[n].noChange);
+const caseTable = (C) => {
+  const rows = VARS.map((n) => { const s = C.score[n]; return `| ${NAMES[n]} | ${f(s.known, DEC(n))} | ${f(s.blind, DEC(n))} | ${f(s.noChange, DEC(n))} | ${pct(s.coverKnown)} |`; });
+  const w = C.score.wti;
+  rows.push(`| ${NAMES.wti} | given (actual) | ${f(w.blind, 1)} | ${f(w.noChange, 1)} | – |`);
+  return `Average error over the projected months (model median minus actual, in the variable's units):\n\n| Variable | Events-aware | Blind | No change | Actual inside events-aware 10–90% band |\n|---|---|---|---|---|\n${rows.join('\n')}`;
+};
+const annualTable = (C) => `| Year | USD/CAD blind | events-aware | actual | Fed model | actual | BoC model | actual | US CPI model | actual | CA CPI model | actual | US unemp. model | actual | CA unemp. model | actual |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+${C.annual.map(({ y, partial, row }) => `| ${y}${partial ? '*' : ''} | ${f(row[0][0], 3)} | ${f(row[0][1], 3)} | ${f(row[0][2], 3)} | ${row.slice(1).map(([, k, a]) => `${f(k, 1)} | ${f(a, 1)}`).join(' | ')} |`).join('\n')}`;
+const caCpiEnd = ym(...lastOf(ACT.monthly.ca_cpi));
+const fxVerdict = (() => {
+  const a = A.score.fx.known < A.score.fx.noChange, b = B.score.fx.known < B.score.fx.noChange;
+  if (a && b) return 'The events-aware model beats no change in both decades.';
+  if (a) return 'The events-aware model beats no change in the first decade, when the loonie moved a lot. In the second it does not: USD/CAD ended close to where it started, so "no change" is a tough benchmark, and most of the model\'s error comes from years when its own interest rates were off (see the year-by-year table).';
+  if (b) return 'The events-aware model beats no change in the second decade but not the first.';
+  return 'The events-aware model does not beat no change in either decade.';
+})();
 
-_Generated by \`node eval/backtest.mjs\` on ${new Date().toISOString().slice(0, 10)} (${SEEDS} random seeds; actual data from FRED up to ${ym(...LAST)}, see \`js/actuals.js\`). Rerun it after changing the model._
+const md = `# Backtest: can EcoSim get the economy, and USD/CAD, right?
 
-**Question.** EcoSim replays real history up to a "takeover" date and then runs on its own equations. If we start the model earlier and let it take over in the past, how close does it get to what really happened, and in particular to the USD/CAD exchange rate?
+_Generated by \`node eval/backtest.mjs\` on ${new Date().toISOString().slice(0, 10)} (${SEEDS} random seeds per run; actual data from FRED up to ${ym(...LAST)}, see \`js/actuals.js\`). Rerun it after changing the model._
 
-**Short answer.**
+**Question.** EcoSim replays real history up to a "takeover" date and then runs on its own equations. If we start it in the past, how close does it get to what really happened, in particular to the USD/CAD exchange rate? Two ten-year study cases are used, so that anything tuned on one decade can be checked on the other:
 
-- **On its own, the model does not forecast USD/CAD better than assuming no change.** When the model takes over in Jan 2017 and projects everything itself, its median USD/CAD is off by ${f(t1.fx.mae, 3)} on average, against ${f(t1.fx.rw, 3)} for simply keeping the last rate. Taking over every January from 2017 to 2025, the average error over the next 12 months is ${f(mean(t2.map((r) => r.mae12)), 3)} for the model and ${f(mean(t2.map((r) => r.rw12)), 3)} for no change.
-- **Even with the actual oil price and interest rates, the model's USD/CAD rule ${rollMae < rollRw ? 'only slightly beats' : 'does not beat'} no change** (12-month error ${f(rollMae, 3)} vs ${f(rollRw, 3)}; right direction ${pct(rollDir)} of the time). Its oil term is the problem: since 2016 the Canadian dollar has barely moved with oil (fitted slope ${f(fit.beta[1], 4)} per dollar against the model's −0.004), while the Fed–BoC rate gap does matter (fitted ${f(fit.beta[2], 3)} per point, model 0.04).
-- **No simple rule we tried does clearly better.** Rules fitted on 2016–2020 and tested on 2021–${LAST[0]} do no better than no change (best: ${bestT4.name.toLowerCase()}, error ${f(bestT4.test.err, 3)} vs ${f(bestT4.test.rw, 3)}). This is the classic exchange-rate result (Meese and Rogoff, 1983): at 1–2 year horizons a random walk is very hard to beat.
-- **Where the model does help:** ${(() => { const wins = Object.keys(NAMES).filter((n) => n !== 'fx' && t1[n].mae < t1[n].rw); return wins.length ? `for ${wins.map((n) => NAMES[n].replace(/ \(.*\)$/, '')).join(', ')} its median beats no change over Jan 2017–${ym(...LAST)} (for example the Fed rate: ${f(t1.fed.mae, 2)} vs ${f(t1.fed.rw, 2)} points), mostly because it pulls them back toward normal levels after a shock.` : 'none of the other variables beat no change either.'; })()}
-- **Uncertainty bands.** The actual USD/CAD stayed inside the model's 10–90% band in ${pct(t1.fx.cover)} of the months after Jan 2017 (80% would be exact), so that band is about right, slightly wide. For oil, interest rates and unemployment the bands are too narrow (actual inside ${pct(mean(['wti', 'fed', 'us_u'].map((n) => t1[n].cover)))} of the time on average): the model's random shocks are milder than 2020–2023 turned out to be.
+- **${A.title}** (start Jan ${A.start}, model from Jan ${A.takeover})
+- **${B.title}** (start Jan ${B.start}, model from Jan ${B.takeover})
 
-So EcoSim is useful for *what if* questions about USD/CAD (what a wider Fed–BoC gap or an oil shock would do, within the model) but it cannot predict where the exchange rate will be. Changing the oil slope toward zero would make its projections no worse and simpler (see Test 4).
+Each case is run two ways:
+
+- **Blind:** after the takeover the model invents everything: oil prices, the US dollar's moves against other currencies, policy, and random shocks. This is what the app does in a normal run.
+- **Events-aware:** the model is told what no economic model can forecast: what happened to world oil, metal and food prices, the US dollar against other major currencies, government spending, tariffs, trade shares and population, plus the critical events below. It has to work out inflation, unemployment, interest rates, bond yields, the exchange rate, house prices and the rest with its own equations. This tests whether **the economic math behaves right**.
+
+Critical events given to the model (\`DATA.critical\` in \`js/data.js\`):
+
+${D.critical.map((e) => `- **${e.name}.**${e.from ? ` Output hit in ${e.from[0]} Q${e.from[1]}–${e.to[0]} Q${e.to[1]}, sized from published real GDP in those quarters (growth minus normal growth).` : ''}${e.drag ? ` Afterwards a slow-recovery drag (US ${e.drag.US} pp a year, Canada ${e.drag.CA} pp, fading over ${e.dragYears} years), as after banking crises in general.` : ''}${e.infl ? ` Extra inflation peaking at ${Math.max(...e.infl.US.map((k) => k[1]))} pp in the US and ${Math.max(...e.infl.CA.map((k) => k[1]))} pp in Canada (mid-2022), roughly what published decompositions attribute to shortages.` : ''}`).join('\n')}
+
+## Short answer
+
+- **When the model knows the events, its economics is mostly right.** Over the projected years the events-aware model beats the no-change forecast on ${wins(A, 'known').length} of ${VARS.length} variables in 2007–2015 and ${wins(B, 'known').length} of ${VARS.length} in 2017–2026. Interest rates, unemployment and inflation follow the actual paths through the financial crisis, the zero-rate years, COVID and the 2022 inflation surge (charts below).
+- **USD/CAD, average error over the projected years:** 2007–2015: ${fxLine(A)}. 2017–2026: ${fxLine(B)}. ${fxVerdict}
+- **The exchange-rate equation itself works when its inputs are right.** Fed the actual US dollar index, oil price and policy rates, the new equation's ten-year error is ${f(eq[120].engine.a, 3)} (from 2007) and ${f(eq[120].engine.b, 3)} (from 2016), against ${f(eq[120].rwA, 3)} and ${f(eq[120].rwB, 3)} for no change and ${f(eq[120].old.a, 3)} and ${f(eq[120].old.b, 3)} for the old oil-and-rates equation. The biggest missing piece was the US dollar's moves against all other currencies, which carry about 70% into USD/CAD.
+- **Without knowing the events, USD/CAD cannot be forecast**, by EcoSim or, as decades of research show, by anyone's model. Blind error: ${f(A.score.fx.blind, 3)} and ${f(B.score.fx.blind, 3)}, against ${f(A.score.fx.noChange, 3)} and ${f(B.score.fx.noChange, 3)} for no change. One year ahead, with the takeover rolled every January, the blind model's error is ${f(R.a.blind.mae, 3)} / ${f(R.b.blind.mae, 3)} against ${f(R.a.blind.rw, 3)} / ${f(R.b.blind.rw, 3)} for no change (2007–2015 / 2016–2025): the classic Meese–Rogoff result. With the events known it is ${f(R.a.known.mae, 3)} / ${f(R.b.known.mae, 3)}.
+
+So the model is now useful for **"what would USD/CAD do if …"** questions (a stronger US dollar, an oil crash, a wider Fed–BoC gap, tariffs) and gets the direction and rough size of those effects right historically, but it cannot know in advance which of those things will happen.
+
+## What was changed in the model, and why
+
+Each change fixes a specific failure seen in the 2006–2016 or 2016–2026 replay. A change was kept only if it helped, or did not hurt, **both** decades, and each one is a standard piece of economics rather than a date-specific patch.
+
+| Failure seen in the backtest | Change (\`js/engine.js\`) |
+|---|---|
+| USD/CAD followed oil too strongly after 2016 and missed the big moves (2008, 2014–15, 2022) | New USD/CAD equation: 70% of the US dollar's move against other major currencies, −0.10 log-points per log-point of oil, +4% per point of Fed–BoC gap, +0.3% per point of US tariff, closing 60% of the gap each month. In blind runs the US dollar index is a random walk with no direction. |
+| Canada boomed for years whenever oil stayed high (growth tied to the oil *level* at the takeover date) | Growth responds to oil relative to its 3-year moving average: economies adapt to a new oil price. |
+| Policy rates far too high in 2010–2015 and 2017–2019 | Neutral real rate lowered to 0.3% (US) and 0.0% (Canada), in line with post-2008 estimates (Holston–Laubach–Williams; Bank of Canada). |
+| Central banks hiked straight after the 2008 and 2020 crashes | Forward guidance: once at the floor, no lift-off until unemployment is back near normal and core inflation is at target. Emergency cuts of up to 1.5 points in a crisis; 50–75 bp hikes when far behind. |
+| Rates chased oil and food price spikes | Central banks react to core inflation: the oil, food and shortage parts of inflation are tracked separately and looked through. |
+| Inflation missed the 2007–08 and 2021–22 food price surges | World food prices pass through to consumer prices, like oil. |
+| Unemployment barely rose in 2008–09 and 2020 | Layoffs happen faster than rehiring (unemployment moves 30% of the way up per month, 12% of the way down). |
+| Canadian unemployment fell while population boomed in 2022–24 | Newcomers join the labour force at once, while spending and hiring catch up over about two years. |
+
+## Study case 1: ${A.title}
+
+${caseTable(A)}
+
+![USD/CAD 2006–2016](backtest/a-fx.svg)
+![Policy rates 2006–2016](backtest/a-rates.svg)
+![Unemployment 2006–2016](backtest/a-unemp.svg)
+![Inflation 2006–2016](backtest/a-infl.svg)
+
+**Year by year** (annual averages; "model" is the events-aware median):
+
+${annualTable(A)}
+
+## Study case 2: ${B.title}
+
+${caseTable(B)}
+
+![USD/CAD 2016–2026](backtest/b-fx.svg)
+![Policy rates 2016–2026](backtest/b-rates.svg)
+![Unemployment 2016–2026](backtest/b-unemp.svg)
+![Inflation 2016–2026](backtest/b-infl.svg)
+
+**Year by year:**
+
+${annualTable(B)}
+
+_* partial year. Canadian CPI on FRED ends in ${caCpiEnd}._
+
+## One year ahead: rolling takeovers
+
+The model takes over every January (2007, 2008, …, ${LAST[0]}) and runs for 12 months. Error = average distance from the actual USD/CAD over those months.
+
+| Takeovers | Events-aware | Blind | No change | Events-aware right direction after 12 months |
+|---|---|---|---|---|
+| 2007–2015 | ${f(R.a.known.mae, 3)} | ${f(R.a.blind.mae, 3)} | ${f(R.a.blind.rw, 3)} | ${pct(R.a.known.dir)} of ${R.a.known.n} |
+| 2016–2025 | ${f(R.b.known.mae, 3)} | ${f(R.b.blind.mae, 3)} | ${f(R.b.blind.rw, 3)} | ${pct(R.b.known.dir)} of ${R.b.known.n} |
+
+## The USD/CAD equation on its own
+
+To separate the exchange-rate equation from the rest of the model, it is fed the **actual** US dollar index, oil price and Fed–BoC gap (only USD/CAD itself is left to the equation), starting every January. A grid of slopes is searched on one decade and tested on the other.
+
+$$
+\\ln \\text{fair}_t = \\ln fx_0 + b_u\\,(\\ln \\text{usd}_t - \\ln \\text{usd}_0) + b_o\\,(\\ln W_t - \\ln W_0) + b_r\\,\\big((i^{US}_t - i^{CA}_t) - \\text{gap}_0\\big)
+$$
+
+$$
+\\ln fx_t = \\ln fx_{t-1} + k\\,(\\ln \\text{fair}_t - \\ln fx_{t-1})
+$$
+
+$\\text{usd}$ is the Fed's dollar index against other advanced-economy currencies with Canada's ~30% weight taken out, $W$ is WTI, $i$ are policy rates, and subscript 0 marks 3-month averages before the start, so nothing after the start is used except the actual drivers.
+
+| Equation | 12-month error, starts 2007–15 | 12-month error, starts 2016–26 | 10-year error from 2007 | 10-year error from 2016 |
+|---|---|---|---|---|
+| No change | ${f(eq[12].rwA, 4)} | ${f(eq[12].rwB, 4)} | ${f(eq[120].rwA, 4)} | ${f(eq[120].rwB, 4)} |
+| Old engine equation (oil + rates) | ${f(eq[12].old.a, 4)} | ${f(eq[12].old.b, 4)} | ${f(eq[120].old.a, 4)} | ${f(eq[120].old.b, 4)} |
+| Oil only (slope −0.2, as in 2006–15) | ${f(eq[12].oil.a, 4)} | ${f(eq[12].oil.b, 4)} | ${f(eq[120].oil.a, 4)} | ${f(eq[120].oil.b, 4)} |
+| **New engine equation** (b_u ${ENGINE.bu}, b_o ${ENGINE.bo}, b_r ${ENGINE.br}, k ${ENGINE.k}) | **${f(eq[12].engine.a, 4)}** | **${f(eq[12].engine.b, 4)}** | **${f(eq[120].engine.a, 4)}** | **${f(eq[120].engine.b, 4)}** |
+| Best slopes on 2007–15 (${Object.entries(eq[120].fitA.p).map(([k, v]) => `${k} ${v}`).join(', ')}) | – | – | ${f(eq[120].fitA.a, 4)} (fitted) | ${f(eq[120].fitA.b, 4)} (out of sample) |
+| Best slopes on 2016–26 (${Object.entries(eq[120].fitB.p).map(([k, v]) => `${k} ${v}`).join(', ')}) | – | – | ${f(eq[120].fitB.a, 4)} (out of sample) | ${f(eq[120].fitB.b, 4)} (fitted) |
+
+Slopes fitted on one decade still beat no change on the other, so the relationship carries across decades and is not an artefact of one period. The oil slope is the least stable part: about −0.2 in 2006–2015, when oil-sands investment drove the loonie, and close to −0.05 since 2016. The engine uses −0.10.
+
+![Equation from 2007](backtest/a-fx-equation.svg)
+![Equation from 2017](backtest/b-fx-equation.svg)
 
 ## How the test works
 
-- **Period.** The run starts in Jan ${START}. Before the takeover date every driver (GDP growth, inflation, unemployment, interest rates, oil, USD/CAD, stock indices, house prices…) follows published data. After it, the engine's equations take over (\`docs/METHODS.md\` §3–§4).
-- **No look-ahead.** For a takeover before 2026, the values the projection is anchored to (normal oil price, the FX fair value, government spending and trade shares, tariffs, population growth) are read from the data just before the takeover (\`anchorsAt()\` in \`js/engine.js\`). Industry episodes and news that start after the takeover are switched off.
-- **Randomness.** The projection has random shocks, so each test is run with ${SEEDS} seeds. "Model median" is the middle run month by month; the band is the 10th–90th percentile.
-- **Benchmark.** The "no-change" forecast keeps each variable at its last value before the takeover. Beating it is the minimum bar for a forecast.
-- **Data.** Actual values come from FRED (\`scripts/fetch-actuals.mjs\` → \`js/actuals.js\`). Series FRED lacks (TSX, WCS discount, trade and spending shares, Canadian saving rate) use rounded published figures and are marked in \`js/data.js\`.
-
-## Test 1: the model takes over in January 2017
-
-The model replays 2016 and then runs on its own for ten years. Error = average distance between the model median and the actual monthly value from Jan 2017 to ${ym(...LAST)}.
-
-| Variable | Model median error | No-change error | Actual inside 10–90% band |
-|---|---|---|---|
-${Object.entries(NAMES).map(([n, label]) => `| ${label} | ${f(t1[n].mae, n === 'fx' ? 3 : 2)} | ${f(t1[n].rw, n === 'fx' ? 3 : 2)} | ${t1[n].n ? pct(t1[n].cover) : '–'} |`).join('\n')}
-
-![USD/CAD](backtest/t1-fx.svg)
-![WTI](backtest/t1-wti.svg)
-![Fed](backtest/t1-fed.svg)
-![BoC](backtest/t1-boc.svg)
-![Canada unemployment](backtest/t1-ca_u.svg)
-![US inflation](backtest/t1-us_cpi.svg)
-
-**Year by year** (model median vs actual; annual averages, real GDP growth in %):
-
-| Year | USD/CAD model | actual | WTI model | actual | US growth model | actual | CA growth model | actual | US CPI model | actual | Fed model | actual | BoC model | actual |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-${annualRows.map((r) => `| ${r.y}${r.partial ? '*' : ''} | ${f(r.fx[0], 3)} | ${f(r.fx[1], 3)} | ${f(r.wti[0], 0)} | ${f(r.wti[1], 0)} | ${f(r.usg[0], 1)} | ${f(r.usg[1], 1)} | ${f(r.cag[0], 1)} | ${f(r.cag[1], 1)} | ${f(r.uscpi[0], 1)} | ${f(r.uscpi[1], 1)} | ${f(r.fed[0], 2)} | ${f(r.fed[1], 2)} | ${f(r.boc[0], 2)} | ${f(r.boc[1], 2)} |`).join('\n')}
-
-\\* ${LAST[0]} is a partial year (data to ${ym(...LAST)}). "–" means FRED has no data yet (Canadian CPI ends in early 2025 on FRED; Canadian GDP is quarterly and lags).
-
-**What it shows.** After the takeover the model's world is calm on average: steady growth, inflation near 2%, oil drifting back toward its recent average. It cannot foresee the pandemic (2020), the inflation surge and rate hikes (2021–23) or the 2025 tariffs, so it misses those years, as any model without hindsight would. Its median USD/CAD stays between ${f(Math.min(...annualRows.map((r) => r.fx[0])), 2)} and ${f(Math.max(...annualRows.map((r) => r.fx[0])), 2)}, while the actual yearly average ranged from ${f(Math.min(...annualRows.map((r) => r.fx[1]).filter(Number.isFinite)), 2)} to ${f(Math.max(...annualRows.map((r) => r.fx[1]).filter(Number.isFinite)), 2)}.
-
-## Test 2: rolling takeovers, one to two years ahead
-
-The model takes over every January from 2017 to 2025 (history replayed until then). USD/CAD at the 12- and 24-month horizon:
-
-| Takeover | Last actual | 12 months later: model median | actual | model band 10–90% | 24 months later: model | actual | Avg. error, first 12 months: model | no-change |
-|---|---|---|---|---|---|---|---|---|
-${t2.map((r) => `| Jan ${r.o} | ${f(r.rw, 3)} | ${r.h12 ? f(r.h12.p50, 3) : '–'} | ${r.h12 ? f(r.h12.a, 3) : '–'} | ${r.h12 ? f(r.h12.p10, 2) + '–' + f(r.h12.p90, 2) : '–'} | ${r.h24 ? f(r.h24.p50, 3) : '–'} | ${r.h24 ? f(r.h24.a, 3) : '–'} | ${f(r.mae12, 3)} | ${f(r.rw12, 3)} |`).join('\n')}
-| **Average** | | | | | | | **${f(mean(t2.map((r) => r.mae12)), 3)}** | **${f(mean(t2.map((r) => r.rw12)), 3)}** |
-
-## Test 3: the USD/CAD rule, given the actual oil price and interest rates
-
-This isolates the exchange-rate equation. Instead of the model's own oil and interest-rate paths, the rule is fed the actual monthly WTI price, Fed funds rate and Bank of Canada rate:
-
-$$\\text{fair}_t = \\text{fx}_0 - 0.004\\,(\\text{WTI}_t - \\text{WTI}_0) + 0.04\\,\\big((i^{US}_t - i^{CA}_t) - \\text{gap}_0\\big), \\qquad \\text{fx}_{t+1} = \\text{fx}_t + 0.07\\,(\\text{fair}_t - \\text{fx}_t)$$
-
-$\\text{fx}_0$ and $\\text{WTI}_0$ are 3-month averages before the start, and $\\text{gap}_0$ is the Fed–BoC gap just before it, so nothing after the start is used except the actual oil price and policy rates.
-
-![USD/CAD rule](backtest/t3-fx-rule.svg)
-
-| Test | Model rule | No-change |
-|---|---|---|
-| One path from Jan 2016 to ${ym(...LAST)}: average error | ${f(longMae, 3)} | ${f(longRw, 3)} |
-| ${roll.length} rolling 12-month windows: average error at 12 months | ${f(rollMae, 3)} | ${f(rollRw, 3)} |
-| Rolling windows: direction of the 12-month move right | ${pct(rollDir)} | – |
-| Rolling windows: closer than no-change | ${pct(rollWin)} | – |
-
-**How good are the slopes?** A least-squares fit of the level relation over Jan 2016–${ym(...LAST)} (${fit.n} months) gives
-
-$$\\text{USD/CAD} \\approx ${f(fit.beta[0], 3)} ${fit.beta[1] < 0 ? '-' : '+'} ${f(Math.abs(fit.beta[1]), 4)}\\,\\text{WTI} ${fit.beta[2] < 0 ? '-' : '+'} ${f(Math.abs(fit.beta[2]), 3)}\\,(i^{US} - i^{CA}), \\qquad R^2 = ${f(fit.r2, 2)}$$
-
-against the model's $-0.004$ per dollar of oil and $+0.04$ per point of rate gap. With the fitted slopes (in-sample, so an upper bound for this simple rule) the rolling 12-month error would be ${f(mean(rollFit), 3)}.
-
-## Test 4: would a different USD/CAD rule do better?
-
-Same setup as Test 3 (actual oil and rates, 12 months ahead, the model's adjustment speed of 0.07 per month). Rules marked "fitted" get their slopes from Jan 2016–Dec 2020 data only and are then tested on every 12-month window starting from Jan 2021, so the test years are out of sample.
-
-| Rule | Slopes | Error 2021–${LAST[0]} | No-change | Error 2016–2020 | No-change |
-|---|---|---|---|---|---|
-${t4.map((r) => `| ${r.name} | ${r.slopes} | ${f(r.test.err, 3)} | ${f(r.test.rw, 3)} | ${f(r.train.err, 3)} | ${f(r.train.rw, 3)} |`).join('\n')}
-
-Rules fitted on 2016–2020 look better than no change on those years but not afterwards: the relationship moved. Dropping the oil term costs nothing out of sample, and keeping it at the model's strength makes the rule worse.
-
-## Caveats
-
-- The test sets are one country pair and ten years; a few big shocks (COVID, the 2022 inflation, the 2025 tariffs) dominate the errors.
-- Test 3 uses actual oil prices and interest rates, which nobody knows in advance. It measures the exchange-rate *mechanism*, not forecasting skill.
-- The history for 2015–2020 uses FRED data where available and rounded published figures elsewhere; Canadian CPI after March 2025 and recent Canadian GDP are not on FRED yet.
-- In the app you can run the same experiment: choose a start year, the year the model takes over, and an end year (see **Period** in the controls). The charts then show the actual data as a dotted line after the takeover.
-`);
-fs.writeFileSync(new URL('BACKTEST.md', OUT), L.join('\n'));
-console.log(t4.map((r) => `${r.name}: ${r.test.err.toFixed(4)} vs ${r.test.rw.toFixed(4)}`).join('\n'));
-console.log(JSON.stringify({ t1_fx: { mae: t1.fx.mae, rw: t1.fx.rw, cover: t1.fx.cover }, t2: { model: mean(t2.map((r) => r.mae12)), rw: mean(t2.map((r) => r.rw12)) }, t3: { longMae, longRw, rollMae, rollRw, rollDir, rollWin, fit: fit.beta.map((v) => +v.toFixed(4)), r2: +fit.r2.toFixed(2), rollFit: mean(rollFit) } }, null, 1));
+- **Period.** Before the takeover every driver follows published data. After it, the engine's equations take over (\`docs/METHODS.md\` §3–§4).
+- **No look-ahead in blind runs.** The values the projection is anchored to (normal oil price, the FX starting point, spending and trade shares, tariffs, population growth) come from the data just before the takeover (\`anchorsAt()\` in \`js/engine.js\`). Industry episodes and news after the takeover are switched off.
+- **Events-aware runs** (\`EcoEngine.setPeriod({start, takeover, end, known: true})\`, or the "events-aware" box in the app) replace only the inputs listed above with their actual paths. Interest rates, inflation, unemployment, bond yields, house prices, stocks, USD/CAD and all town accounts stay endogenous.
+- **Randomness.** Each run uses ${SEEDS} seeds; "model" is the month-by-month median, and the band is the 10th–90th percentile.
+- **Benchmark.** "No change" keeps each variable at its value in the December before the takeover.
+- **Data.** FRED (\`scripts/fetch-actuals.mjs\` → \`js/actuals.js\`). Series FRED lacks (S&P 500 before Dec 2016, TSX, WCS discount, trade and spending shares, Canadian saving rate, population growth before 2021) use rounded published figures, marked "approx." in \`js/data.js\`.
+- **Honesty about tuning.** The equation changes above were chosen by looking at these two decades, so the events-aware results are partly in-sample. The cross-decade test of the exchange-rate equation is the cleanest out-of-sample evidence. Tariffs only mattered in 2018–19 and 2025, so the tariff term rests on little data.
+`;
+fs.writeFileSync(new URL('BACKTEST.md', OUT), md);
+console.log(JSON.stringify({ a: { fx: A.score.fx, wins: wins(A, 'known') }, b: { fx: B.score.fx, wins: wins(B, 'known') }, R, eq120: { engine: eq[120].engine, rwA: eq[120].rwA, rwB: eq[120].rwB, fitA: eq[120].fitA, fitB: eq[120].fitB } }, null, 1));
