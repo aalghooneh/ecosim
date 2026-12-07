@@ -11,6 +11,8 @@ Type a scenario in plain English ("a war pushes oil to $120 for a year from Marc
 
 Without either, the app falls back to a built-in rule-based parser and a template report.
 
+**How it works:** see [docs/METHODS.md](docs/METHODS.md) for the model equations, calibration, scenario mechanics and how the AI is used in the loop.
+
 ## Run locally
 
 ```sh
