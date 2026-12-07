@@ -162,6 +162,36 @@ correction") would be risky. EcoSim carries half of the residual at the takeover
 (about a quarter of it on average over five years, inside the range above). In the fourteen-start backtest this
 lowered Bank of Canada errors in both modes and left the Fed about unchanged.
 
+## 9. Does oil matter more when oil is a bigger part of Canada's economy?
+
+From 2013 to 2016 USD/CAD rose from parity to 1.42 and EcoSim, given the actual oil price and US dollar, reached
+only about 1.25 (docs/BACKTEST.md). One explanation: the oil effect was stronger then (about −0.15 in 2006–2015,
+against −0.10 in the model) because oil weighed more in the economy. Tested with the World Bank's annual fuel share
+of Canada's merchandise exports (1996: 10% 2000: 14% 2005: 21% 2008: 29% 2014: 29% 2016: 18% 2019: 22% 2022: 30% 2025: 27%) and oil rents as a share of GDP, each taken from the year before, and with
+separate slopes for falls and rises. USD/CAD log-change RMSE ×100:
+
+| Oil slope | Horizon (months) | Fit 1996–2015, test 2016–2026 | Fit 2016–2026, test 1996–2015 |
+|---|---|---|---|
+| One constant oil slope (EcoSim) | 12 | 3.54 | 5.34 |
+| Slope proportional to fuel share of exports | 12 | 4.52 | 5.40 |
+| Slope proportional to oil rents / GDP | 12 | 4.97 | 5.46 |
+| Separate slopes for oil falls and rises | 12 | 3.51 | 5.31 |
+| One constant oil slope (EcoSim) | 36 | 4.86 | 7.66 |
+| Slope proportional to fuel share of exports | 36 | 5.21 | 7.82 |
+| Slope proportional to oil rents / GDP | 36 | 5.17 | 7.94 |
+| Separate slopes for oil falls and rises | 36 | 4.75 | 7.68 |
+| One constant oil slope (EcoSim) | 60 | 5.03 | 8.58 |
+| Slope proportional to fuel share of exports | 60 | 5.56 | 8.89 |
+| Slope proportional to oil rents / GDP | 60 | 5.17 | 11.01 |
+| Separate slopes for oil falls and rises | 60 | 4.96 | 9.16 |
+
+Neither weight helps: oil's export share rose after 2016 (to 22–30%) while its effect on the loonie fell, so a slope
+that grows with the share forecasts worse in every comparison. Separate slopes for falls and rises do a little
+better in most comparisons but, inside EcoSim across fourteen start dates, left the USD/CAD error unchanged (0.051
+against 0.052) and worsened 1997–2005, so the model keeps one constant slope. What weakened the oil effect after 2016
+is probably the end of new oil-sands investment (pipeline limits, a wide discount on Canadian crude), which the
+open data sources available here do not measure.
+
 ## References
 
 - Meese, R. and K. Rogoff (1983), "Empirical exchange rate models of the seventies", *Journal of International Economics* 14.
