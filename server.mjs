@@ -1,5 +1,5 @@
 // EcoSim server: serves the static app and turns natural-language scenarios into
-// structured simulation events using a free local model served by Ollama (structured outputs).
+// structured simulation events using a free local model served by Ollama, wrapped in the AI harness (js/harness.js).
 //   ollama pull qwen2.5:3b && node server.mjs      → http://127.0.0.1:8731
 // Env: OLLAMA_HOST (default http://127.0.0.1:11434), OLLAMA_MODEL (default qwen2.5:3b), HOST, PORT.
 import http from 'node:http';
@@ -7,10 +7,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-import { z } from 'zod';
 import { Plan } from './schema.mjs';
+import { ollamaLLM } from './llm/ollama.mjs';
 
-const { SYSTEM, REPORT_SYSTEM, finishPlan } = createRequire(import.meta.url)('./js/llm-prompts.js');
+const require = createRequire(import.meta.url);
+const prompts = require('./js/llm-prompts.js');
+const H = require('./js/harness.js');
+const examples = require('./js/harness-examples.js');
+const { Sim, D } = require('./js/engine.js');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8731);
@@ -18,60 +22,20 @@ const HOST = process.env.HOST || '127.0.0.1';
 const OLLAMA = (process.env.OLLAMA_HOST || 'http://127.0.0.1:11434').replace(/\/$/, '');
 const MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
 
-
-
-const PLAN_SCHEMA = z.toJSONSchema(Plan);
-
-async function ollamaChat(body) {
-  const r = await fetch(`${OLLAMA}/api/chat`, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model: MODEL, keep_alive: '30m', ...body }),
-  });
-  if (!r.ok) throw new Error(`Ollama ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r;
-}
+// The AI harness (js/harness.js) wraps the small model: text parsing, example retrieval, step-by-step calls,
+// checks against the simulator, one repair round, and grounded section-by-section reports.
+const llm = ollamaLLM({ host: OLLAMA, model: MODEL });
+const harness = H.createHarness({ llm, Sim, D, prompts, examples });
 
 async function interpret(prompt, context) {
-  const r = await ollamaChat({
-    stream: false,
-    format: PLAN_SCHEMA,
-    options: { temperature: 0.2, num_ctx: 8192 },
-    messages: [
-      { role: 'system', content: SYSTEM + '\nReply with JSON only, matching the schema.' },
-      { role: 'user', content: `Simulation context:\n${JSON.stringify(context)}\n\nScenario request:\n${prompt}` },
-    ],
-  });
-  const j = await r.json();
-  let raw;
-  try { raw = JSON.parse(j.message?.content || ''); } catch { throw new Error('The model did not return valid JSON.'); }
-  const parsed = Plan.safeParse(raw);
-  if (!parsed.success) throw new Error('Could not parse a scenario from the model response.');
-  return finishPlan(parsed.data);
+  const { plan } = await harness.interpret(prompt, context);
+  const parsed = Plan.safeParse(plan);
+  if (!parsed.success) throw new Error('The harness produced an invalid plan.');
+  return prompts.finishPlan(parsed.data);
 }
 
-
-
 async function streamReport(facts, res) {
-  const r = await ollamaChat({
-    stream: true,
-    options: { temperature: 0.5, num_ctx: 16384 },
-    messages: [
-      { role: 'system', content: REPORT_SYSTEM },
-      { role: 'user', content: `Facts of this run:\n${JSON.stringify(facts)}` },
-    ],
-  });
-  const dec = new TextDecoder(); let buf = '';
-  for await (const chunk of r.body) {
-    buf += dec.decode(chunk, { stream: true });
-    let nl;
-    while ((nl = buf.indexOf('\n')) >= 0) {
-      const line = buf.slice(0, nl).trim(); buf = buf.slice(nl + 1);
-      if (!line) continue;
-      const ev = JSON.parse(line);
-      if (ev.error) throw new Error(ev.error);
-      if (ev.message?.content) res.write(ev.message.content);
-    }
-  }
+  await harness.report(facts, (t) => res.write(t));
 }
 
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };

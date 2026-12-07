@@ -9,6 +9,8 @@ Type a scenario in plain English ("a war pushes oil to $120 for a year from Marc
 - **In your browser** (the hosted site): click **Turn on AI** and [WebLLM](https://github.com/mlc-ai/web-llm) runs Qwen2.5‑3B on your GPU through WebGPU. It downloads ~2 GB once, which the browser caches, and needs a recent Chrome, Edge or Safari. Nothing leaves your device.
 - **On a server** (`npm start`): the Node server calls a local [Ollama](https://ollama.com) model.
 
+Both run the small model inside a custom **AI harness** (`js/harness.js`): code reads the dates, numbers and countries, the model answers small questions one event at a time, and every plan is checked with a dry run of the simulator. On a held-out test set it raised the score of the same 3B model from 0.69 to 0.98 (`eval/`, see [METHODS §8.7](docs/METHODS.md#87-the-ai-harness)).
+
 Without either, the app falls back to a built-in rule-based parser and a template report.
 
 **How it works:** see [docs/METHODS.md](docs/METHODS.md) for the model equations, calibration, scenario mechanics and how the AI is used in the loop.

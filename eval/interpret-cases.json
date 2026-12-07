@@ -1,0 +1,154 @@
+{
+  "_about": "Test set for the scenario interpreter. Each case lists the events a correct plan must contain. 'match' picks which produced event is compared (kind plus identity fields); 'checks' are scored one point each. Specs: a value means equal (strings, case-insensitive) or within 1e-6; {min,max} is a range; {oneOf:[...]}; {includes:[...]} for arrays; 'anyOf' lists alternative check sets (best one counts). 'allow' lists extra events that are acceptable (anything else costs 0.25). Context: current month Jan 2026, seed 2021.",
+  "cases": [
+    { "id": "oil-war-level", "prompt": "A war in the Middle East pushes oil to $120 for one year starting March 2027",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "oil" },
+        "checks": { "start": "2027-03", "months": 12 },
+        "anyOf": [{ "mode": "set", "value": { "min": 110, "max": 130 } }, { "mode": "multiply", "value": { "min": 1.55, "max": 2.0 } }] }],
+      "allow": [{ "kind": "macro_shock", "variable": "gov_spending" }, { "kind": "price_shock", "variable": "equities" }, { "kind": "sector_shock" }, { "kind": "macro_shock", "variable": "gdp_growth" }] },
+
+    { "id": "oil-drop", "prompt": "Oil drops to $40 for 6 months from June 2027",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "oil" },
+        "checks": { "start": "2027-06", "months": 6 },
+        "anyOf": [{ "mode": "set", "value": { "min": 35, "max": 45 } }, { "mode": "multiply", "value": { "min": 0.5, "max": 0.7 } }] }],
+      "allow": [{ "kind": "sector_shock", "sector": "oil" }] },
+
+    { "id": "oil-from-to", "prompt": "In 2027 a one-year war makes oil jump from $40 to $80",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "oil" },
+        "checks": { "start": "2027-01", "months": 12, "mode": "multiply", "value": { "min": 1.8, "max": 2.2 } } }],
+      "allow": [{ "kind": "macro_shock", "variable": "gov_spending" }, { "kind": "price_shock", "variable": "equities" }, { "kind": "sector_shock" }, { "kind": "macro_shock", "variable": "gdp_growth" }] },
+
+    { "id": "tariff-steel-alu", "prompt": "The US puts a 25% tariff on Canadian steel and aluminum from Feb 2027",
+      "expect": [{ "match": { "kind": "tariff", "sector": "manu" },
+        "checks": { "imposer": "US", "tariff_rate": 25, "start": "2027-02", "months": 0, "tariff_coverage_pct": { "min": 10, "max": 50 } } }],
+      "allow": [{ "kind": "tariff", "sector": "mining" }] },
+
+    { "id": "tariff-ca-counter-autos", "prompt": "Canada puts a 10% counter-tariff on US autos from mid 2027",
+      "expect": [{ "match": { "kind": "tariff", "sector": "auto" },
+        "checks": { "imposer": "CA", "tariff_rate": 10, "start": { "oneOf": ["2027-06", "2027-07"] }, "months": 0 } }] },
+
+    { "id": "tariff-all-goods", "prompt": "The US slaps a 35% tariff on all Canadian goods starting January 2028 for two years",
+      "expect": [{ "match": { "kind": "tariff" },
+        "checks": { "imposer": "US", "tariff_rate": 35, "start": "2028-01", "months": 24, "tariff_coverage_pct": { "min": 80, "max": 100 } } }],
+      "minCount": [{ "kind": "tariff", "n": 4 }],
+      "allow": [{ "kind": "tariff" }] },
+
+    { "id": "tariff-lumber", "prompt": "Washington imposes 20% duties on Canadian softwood lumber in 2027",
+      "expect": [{ "match": { "kind": "tariff", "sector": "mining" },
+        "checks": { "imposer": "US", "tariff_rate": 20, "start": "2027-01", "tariff_coverage_pct": { "min": 35, "max": 75 } } }] },
+
+    { "id": "tariff-mutual-autos", "prompt": "The US and Canada both impose 25% tariffs on each other's autos from 2027",
+      "expect": [
+        { "match": { "kind": "tariff", "sector": "auto", "imposer": "US" }, "checks": { "tariff_rate": 25, "start": "2027-01" } },
+        { "match": { "kind": "tariff", "sector": "auto", "imposer": "CA" }, "checks": { "tariff_rate": 25, "start": "2027-01" } }] },
+
+    { "id": "auto-office-us", "prompt": "AI automation eliminates 40% of office jobs in the US from 2028, and only 30% of those workers find new jobs",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "prof" },
+        "checks": { "town": "US", "start": "2028-01", "jobs_pct": { "min": -45, "max": -35 }, "reemploy_pct": 30, "value": { "min": 0, "max": 4 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "fin" }, { "kind": "sector_shock", "sector": "gov" }, { "kind": "sector_shock", "sector": "media" }] },
+
+    { "id": "robots-factories-ca", "prompt": "Robots replace half of factory workers in Canada starting 2029",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "manu" },
+        "checks": { "town": "CA", "start": "2029-01", "jobs_pct": { "min": -55, "max": -45 }, "value": { "min": 0, "max": 4 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "auto" }] },
+
+    { "id": "ai-banks-both", "prompt": "Starting 2028, AI replaces 30% of jobs at banks and insurers in both countries",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "fin" },
+        "checks": { "town": { "oneOf": ["both"] }, "start": "2028-01", "jobs_pct": { "min": -35, "max": -25 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "fin" }] },
+
+    { "id": "node-datacenter", "prompt": "A big AI data center hub opens in Liberty Falls in 2027",
+      "expect": [{ "match": { "kind": "new_node" },
+        "checks": { "town": "US", "start": { "oneOf": ["2027-01", "2027-06", "2027-07"] }, "node.gdp_share_pct": { "min": 0.5, "max": 3.5 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "tech" }, { "kind": "sector_shock", "sector": "util" }, { "kind": "sector_shock", "sector": "constr" }] },
+
+    { "id": "node-copper-mine", "prompt": "Build a large copper mine in Maple Ridge from 2028",
+      "expect": [{ "match": { "kind": "new_node" },
+        "checks": { "town": "CA", "start": "2028-01", "node.gdp_share_pct": { "min": 0.3, "max": 2.5 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "mining" }, { "kind": "sector_shock", "sector": "constr" }] },
+
+    { "id": "node-lng", "prompt": "An LNG export plant opens in Canada in 2029",
+      "expect": [{ "match": { "kind": "new_node" },
+        "checks": { "town": "CA", "start": "2029-01", "node.gdp_share_pct": { "min": 0.3, "max": 2.5 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "oil" }, { "kind": "sector_shock", "sector": "constr" }] },
+
+    { "id": "fed-cut-set", "prompt": "The Fed cuts rates to 1% in 2027",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "policy_rate" },
+        "checks": { "town": "US", "start": "2027-01", "mode": "set", "value": 1 } }] },
+
+    { "id": "boc-hike-add", "prompt": "The Bank of Canada raises its rate by 2 points for a year starting June 2026",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "policy_rate" },
+        "checks": { "town": "CA", "start": "2026-06", "months": 12, "mode": "add", "value": 2 } }] },
+
+    { "id": "us-recession", "prompt": "A US recession in 2028 knocks 4 points off GDP growth for a year",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "gdp_growth" },
+        "checks": { "town": "US", "start": "2028-01", "months": 12, "value": -4 } }],
+      "allow": [{ "kind": "price_shock", "variable": "equities" }] },
+
+    { "id": "pandemic", "prompt": "A new pandemic in 2027 shuts down tourism and travel for 9 months",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "hosp" },
+        "checks": { "start": "2027-01", "months": 9, "value": { "min": -60, "max": -10 } } }],
+      "allow": [{ "kind": "sector_shock" }, { "kind": "macro_shock", "variable": "gdp_growth" }, { "kind": "price_shock", "variable": "oil" }, { "kind": "price_shock", "variable": "equities" }] },
+
+    { "id": "us-defense", "prompt": "The US boosts defense spending by 3% of GDP from 2027",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "gov_spending" },
+        "checks": { "town": "US", "start": "2027-01", "months": 0, "value": 3 } }] },
+
+    { "id": "ca-tax-cut", "prompt": "Canada cuts taxes by 1% of GDP starting 2028",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "taxes" },
+        "checks": { "town": "CA", "start": "2028-01", "value": -1 } }] },
+
+    { "id": "ca-housing-crash", "prompt": "Canadian house prices fall 15% a year for two years starting 2027",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "house_price_growth" },
+        "checks": { "town": "CA", "start": "2027-01", "months": 24, "value": { "min": -20, "max": -10 } } }],
+      "allow": [{ "kind": "sector_shock", "sector": "constr" }, { "kind": "sector_shock", "sector": "re" }] },
+
+    { "id": "ca-immigration", "prompt": "Immigration to Canada surges, adding 1.5 points to population growth from 2027 to 2030",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "pop_growth" },
+        "checks": { "town": "CA", "start": "2027-01", "months": { "min": 36, "max": 48 }, "value": 1.5 } }] },
+
+    { "id": "fx-cad-weak", "prompt": "The Canadian dollar falls to 1.55 per US dollar in 2027",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "fx" },
+        "checks": { "start": "2027-01", "mode": "set", "value": 1.55 } }] },
+
+    { "id": "stock-crash", "prompt": "Stock markets crash 30% in early 2028",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "equities" },
+        "checks": { "start": { "oneOf": ["2028-01", "2028-02", "2028-03"] }, "mode": "multiply", "value": { "min": 0.65, "max": 0.75 } } }],
+      "allow": [{ "kind": "price_shock", "variable": "equities" }] },
+
+    { "id": "counterfactual-oil-2022", "prompt": "What if oil had hit $150 in mid-2022?",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "oil" },
+        "checks": { "start": { "oneOf": ["2022-06", "2022-07"] } },
+        "anyOf": [{ "mode": "set", "value": { "min": 140, "max": 160 } }, { "mode": "multiply", "value": { "min": 1.25, "max": 1.45 } }] }] },
+
+    { "id": "tech-boom", "prompt": "A tech boom adds 10 points to US tech sector growth for 2 years from 2027",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "tech" },
+        "checks": { "town": "US", "start": "2027-01", "months": 24, "value": 10 } }] },
+
+    { "id": "metals-jump", "prompt": "Metals prices jump 50% in 2028",
+      "expect": [{ "match": { "kind": "price_shock", "variable": "metals" },
+        "checks": { "start": "2028-01", "mode": "multiply", "value": 1.5 } }],
+      "allow": [{ "kind": "sector_shock", "sector": "mining" }] },
+
+    { "id": "us-inflation", "prompt": "Supply-chain problems add 2 points to US inflation in 2027",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "inflation" },
+        "checks": { "town": "US", "start": "2027-01", "value": 2 } }] },
+
+    { "id": "us-unemployment", "prompt": "US unemployment rises 3 points in 2029",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "unemployment" },
+        "checks": { "town": "US", "start": "2029-01", "value": 3 } }] },
+
+    { "id": "us-yields", "prompt": "US 10-year bond yields spike by 1.5 points from 2027",
+      "expect": [{ "match": { "kind": "macro_shock", "variable": "bond_yield" },
+        "checks": { "town": "US", "start": "2027-01", "mode": "add", "value": 1.5 } }] },
+
+    { "id": "ca-farm-boom", "prompt": "Canadian agriculture grows 8 points faster for three years from 2027",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "agri" },
+        "checks": { "town": "CA", "start": "2027-01", "months": 36, "value": 8 } }] },
+
+    { "id": "ca-drought", "prompt": "A severe drought hits Canadian farms in 2027 for a year",
+      "expect": [{ "match": { "kind": "sector_shock", "sector": "agri" },
+        "checks": { "town": "CA", "start": "2027-01", "months": 12, "value": { "min": -40, "max": -5 } } }],
+      "allow": [{ "kind": "price_shock", "variable": "ag" }] }
+  ]
+}

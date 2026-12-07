@@ -1,0 +1,627 @@
+{
+ "summary": {
+  "tag": "heldout-oneshot-qwen2.5_3b",
+  "strategy": "oneshot",
+  "model": "qwen2.5:3b",
+  "n": 12,
+  "mean": 0.686,
+  "perfect": 5,
+  "avg_s": 25.1,
+  "avg_calls": 1
+ },
+ "rows": [
+  {
+   "id": "h-oil-spike-pct",
+   "score": 1,
+   "perfect": true,
+   "ms": 22822,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": true,
+      "months": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Hurricanes Knock Out Gulf Refineries",
+    "interpretation": "In response to hurricanes that have knocked out Gulf Coast refineries, the price of WTI oil spikes by 35% in September 2028 for four months.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil_price_hurricane",
+      "town": "both",
+      "start": "2028-09",
+      "months": 4,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "multiply",
+      "value": 1.35,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-ca-tariff-energy",
+   "score": 1,
+   "perfect": true,
+   "ms": 16957,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "oil"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "US Tariff on Canadian Oil and Gas",
+    "interpretation": "In response to the scenario, a 10% tariff is imposed by the US on Canadian oil and gas exports starting in May 2027. This event will affect both economies but with different impacts.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "US Tariff on CA Oil & Gas",
+      "town": "US",
+      "start": "2027-05",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": 65.3,
+      "sector": "oil",
+      "tariff_sectors": [
+       "oil"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 10,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-ca-retaliate-steel",
+   "score": 1,
+   "perfect": true,
+   "ms": 26179,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "manu"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Ottawa Retaliates with 25% Tariff on American Steel",
+    "interpretation": "In response to the US imposing a 25% tariff on Canadian softwood lumber exports, Ottawa retaliates by imposing a 25% tariff on American steel imports. This event is expected to have significant impacts on both economies.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariff on Steel Imports from US",
+      "town": "CA",
+      "start": "2027-04",
+      "months": 12,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "set",
+      "value": 25,
+      "sector": "manu",
+      "tariff_sectors": [
+       "manu"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 25,
+      "tariff_coverage_pct": 100,
+      "imposer": "CA",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-auto-trucking-ca",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 23747,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "trans"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "jobs_pct": true,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Autonomous Trucks Replace 45% of Canadian Trucking Jobs",
+    "interpretation": "This event assumes a significant productivity gain in the transportation sector, specifically reducing the need for human workers by 45%. This is modeled as a permanent shock to the sector's annual real growth.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "Auto_Revolution",
+      "town": "CA",
+      "start": "2030-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "ag",
+      "mode": "add",
+      "value": -45,
+      "sector": "trans",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -45,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-node-nuclear",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 23475,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "new_node"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "node.gdp_share_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Small Nuclear Reactor Online in US",
+    "interpretation": "In January 2028, a new small modular reactor (SMR) is commissioned in Liberty Falls, boosting the town's energy sector and potentially influencing regional energy dynamics.",
+    "events": [
+     {
+      "kind": "new_node",
+      "label": "Small Nuclear Reactor",
+      "town": "US",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 5,
+      "variable": "gdp_growth",
+      "mode": "add",
+      "value": 0.3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-boc-set",
+   "score": 1,
+   "perfect": true,
+   "ms": 23600,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "policy_rate"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Bank of Canada Raising Interest Rates",
+    "interpretation": "In response to the scenario, the Bank of Canada (BoC) has raised its policy rate from 2.88% to 4.5%. This move is expected to tighten monetary conditions and reduce inflationary pressures.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "policy_rate_set_CA",
+      "town": "CA",
+      "start": "2027-10",
+      "months": 1,
+      "ramp": 1,
+      "variable": "policy_rate",
+      "mode": "set",
+      "value": 4.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-ca-stimulus",
+   "score": 0.833,
+   "perfect": false,
+   "ms": 23886,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "gov_spending"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "months": true,
+      "mode": false,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Canada Boosts Government Spending",
+    "interpretation": "In January 2027, the Canadian government increases its spending by 2% of GDP over a period of three years. This is modeled as a permanent sector shock to the government sector in Canada.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "gov_spending",
+      "town": "CA",
+      "start": "2027-01",
+      "months": 36,
+      "ramp": 1,
+      "variable": "gov_spending",
+      "mode": "set",
+      "value": 2,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-us-housing-boom",
+   "score": 0.35,
+   "perfect": false,
+   "ms": 44425,
+   "calls": 1,
+   "extras": [
+    "macro_shock:house_price_growth"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "house_price_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "months": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "US House Prices Surge in 2027 and 2028",
+    "interpretation": "In response to the scenario, US house prices (house_price_growth) are set to increase by an additional 8 points annually from 2027 to 2028. This is a significant deviation from the baseline path where house_price_growth would be expected to decrease.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "house_price_growth_us_2027",
+      "town": "US",
+      "start": "2027-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "house_price_growth",
+      "mode": "set",
+      "value": 4.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "macro_shock",
+      "label": "house_price_growth_us_2028",
+      "town": "US",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "house_price_growth",
+      "mode": "set",
+      "value": 5.3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-cad-strong",
+   "score": 0,
+   "perfect": false,
+   "ms": 23582,
+   "calls": 1,
+   "extras": [
+    "macro_shock:fx"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "fx"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "Canadian Dollar Strengthens to 1.25 CAD/USD in 2028",
+    "interpretation": "In response to the strengthening Canadian dollar, the U.S. Federal Reserve may raise interest rates to maintain a stable exchange rate and combat inflationary pressures.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "CAD/USD: 1.25",
+      "town": "CA",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "fx",
+      "mode": "set",
+      "value": 1.25,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-wheat-drop",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 25653,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "ag"
+     },
+     "found": true,
+     "checks": {
+      "start": true,
+      "mode": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Grain Prices Fall 30% in 2029 Due to Global Glut",
+    "interpretation": "In January 2029, grain prices (agri) drop by 30% from the baseline path. This is a significant move and reflects a global glut of grains.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "grain_price_shock_2029",
+      "town": "both",
+      "start": "2029-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "ag",
+      "mode": "set",
+      "value": 35,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-ca-mining-slump",
+   "score": 0,
+   "perfect": false,
+   "ms": 25092,
+   "calls": 1,
+   "extras": [
+    "macro_shock:gdp_growth"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "mining"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "Canada's Mining Sector Slump in 2028",
+    "interpretation": "In 2028, the Canadian mining sector experiences a significant downturn due to collapsing global demand for minerals and metals. This leads to reduced GDP growth, higher unemployment rates, and lower stock prices.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "can_mining_slump_2028",
+      "town": "CA",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "gdp_growth",
+      "mode": "set",
+      "value": -3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "h-us-pop",
+   "score": 1,
+   "perfect": true,
+   "ms": 21916,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "pop_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Immigration Boom Adds Population Growth",
+    "interpretation": "The scenario introduces an immigration boom that increases the US population growth rate by 0.8 percentage points starting in January 2027.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "pop_growth_2027",
+      "town": "US",
+      "start": "2027-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "pop_growth",
+      "mode": "add",
+      "value": 0.8,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  }
+ ]
+}

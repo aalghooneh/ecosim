@@ -345,7 +345,7 @@
   function scContext() {
     const m = sim.m;
     return {
-      current_month: label(m), current_start: `${D.T0 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`,
+      seed: seedVal(), current_month: label(m), current_start: `${D.T0 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`,
       historical_until: 'Dec 2025', projection_from: 'Jan 2026',
       current_values: { wti: +sim.G.wti.toFixed(1), wcs: +sim.G.wcs.toFixed(1), usdcad: +sim.G.fx.toFixed(3), fed: sim.macro.US.policy, boc: sim.macro.CA.policy },
       baseline_annual: baselineSummary(),
@@ -394,7 +394,7 @@
         setStatus('The in-browser AI is reading your scenario…', 'busy');
         const plan = await WL.interpret(prompt, ctx, aiProgress);
         renderAiBar();
-        return { plan, source: `AI in your browser (${WL.MODEL.split('-q4')[0]})` };
+        return { plan, source: `AI in your browser (${WL.MODEL.split('-q4')[0]} + harness)` };
       } catch (e) { renderAiBar(); setStatus(`In-browser AI failed (${e.message}). Using the offline parser instead.`, 'err'); }
     }
     return { plan: window.EcoNLP.parse(prompt, { currentStart: ctx.current_start }), source: 'offline parser' };
@@ -481,72 +481,9 @@
   // ---------- end-of-run narrative report ----------
   let story = { key: null, text: '', source: '', busy: false };
   const r1 = (v, d = 1) => +Number(v).toFixed(d);
-  function runFacts() {
-    const m = sim.m;
-    const annual = (S) => S.annual.map((r) => {
-      const t = (x, cur) => ({ gdp_bn: r1(x.gdp / 1e9, 2), currency: cur, real_growth_pct: r1(x.realG), nominal_growth_pct: r1(x.nomG), cpi_pct: r1(x.infl), unemployment_pct: r1(x.u, 2),
-        policy_rate_pct: r1(x.policy, 2), bond_10y_pct: r1(x.y10, 2), tax_revenue_bn: r1(x.rev / 1e9, 2), budget_balance_pct_gdp: r1(x.bal, 1), debt_pct_gdp: r1(x.debt, 1),
-        stock_index: Math.round(x.eq), avg_home_price: Math.round(x.home), population: Math.round(x.pop), gdp_per_capita_usd: Math.round(x.gdpPcUsd) });
-      return { year: r.year, wti_avg: r1(r.wti), usdcad: r1(r.fx, 3), US: t(r.US, 'USD'), CA: t(r.CA, 'CAD') };
-    });
-    const news = sim.events.filter((e) => !/in review/.test(e.text)).slice(-70)
-      .map((e) => ({ date: e.label, town: e.town, type: e.user ? 'USER_SCENARIO' : e.proj ? 'projected' : 'historical', text: e.text.slice(0, 180) }));
-    const end = (T, other) => ({ real_gdp_10y_pct: r1((T.hist.real[m] / T.hist.real[0] - 1) * 100), real_gdp_per_person_10y_pct: r1((T.hist.real[m] / T.hist.pop[m]) / (T.hist.real[0] / T.hist.pop[0]) * 100 - 100),
-      price_level_10y_pct: r1((T.cpi - 1) * 100), stock_total_return_pct: Math.round(T.eqTR - 100), bond_total_return_pct: Math.round(T.bondTR - 100),
-      home_prices_10y_pct: Math.round((T.hpi - 1) * 100), unemployment_end_pct: r1(T.hist.u[m], 2), debt_pct_gdp_end: r1(T.hist.debt[m], 1) });
-    const facts = {
-      seed: sim.seed, period: 'Jan 2021 – ' + label(m), history_until: 'Dec 2025',
-      towns: { US: 'Liberty Falls (U.S. at 1/1000)', CA: 'Maple Ridge (Canada at 1/1000)' },
-      decade_totals: { US: end(sim.T.US), CA: end(sim.T.CA) },
-      annual: annual(sim), newsfeed: news,
-      oil_range: { min: r1(Math.min(...sim.G.hist.wti)), max: r1(Math.max(...sim.G.hist.wti)), max_date: label(sim.G.hist.wti.indexOf(Math.max(...sim.G.hist.wti))) },
-    };
-    if (scenarios.length) {
-      facts.user_scenarios = scenarios.map((sc) => ({ prompt: sc.prompt, title: sc.plan.title, interpretation: sc.plan.interpretation,
-        events: sc.plan.events.map((e) => ({ kind: e.kind, label: e.label, town: e.town, start: e.start, months: e.months || 'permanent', variable: e.variable, mode: e.mode, value: e.value, sector: e.sector, jobs_pct: e.jobs_pct, tariff_sectors: e.tariff_sectors, tariff_rate: e.tariff_rate, node: e.node && { name: e.node.name, gdp_share_pct: e.node.gdp_share_pct } })) }));
-      facts.baseline_annual_without_scenarios = annual(base);
-      facts.baseline_decade_totals = { US: end(base.T.US), CA: end(base.T.CA) };
-      // largest gaps between the scenario run and the baseline, per metric
-      const devs = {};
-      const track = (name, a, b, kind) => {
-        let best = 0, at = 0;
-        for (let k = 0; k <= m; k++) { const d = kind === 'pct' ? (a[k] / b[k] - 1) * 100 : a[k] - b[k]; if (Math.abs(d) > Math.abs(best)) { best = d; at = k; } }
-        const endD = kind === 'pct' ? (a[m] / b[m] - 1) * 100 : a[m] - b[m];
-        devs[name] = { unit: kind === 'pct' ? '% vs baseline' : kind === '$' ? 'US$ vs baseline' : 'pp vs baseline', peak: r1(best, 2), peak_date: label(at), scenario_at_peak: r1(a[at], 2), baseline_at_peak: r1(b[at], 2), at_end: r1(endD, 2) };
-      };
-      for (const c of ['US', 'CA']) {
-        const A = sim.T[c].hist, B = base.T[c].hist;
-        track(c + '_real_gdp', A.real, B.real, 'pct'); track(c + '_unemployment', A.u, B.u, 'pp'); track(c + '_inflation', A.infl, B.infl, 'pp');
-        track(c + '_policy_rate', A.policy, B.policy, 'pp'); track(c + '_tax_revenue', A.rev, B.rev, 'pct');
-        track(c + '_workers_total_wages', A.wageBill, B.wageBill, 'pct'); track(c + '_corporate_profits', A.profits, B.profits, 'pct'); track(c + '_consumer_spending', A.C, B.C, 'pct');
-        track(c + '_taxes_on_wages', A.laborTax, B.laborTax, 'pct'); track(c + '_corporate_tax', A.corpTax, B.corpTax, 'pct'); track(c + '_stocks', A.eq, B.eq, 'pct'); track(c + '_debt_pct_gdp', A.debt, B.debt, 'pp');
-      }
-      track('WTI_oil', sim.G.hist.wti, base.G.hist.wti, '$'); track('USDCAD', sim.G.hist.fx, base.G.hist.fx, 'pct');
-      facts.biggest_deviations_from_baseline = devs;
-      const newNodes = ['US', 'CA'].flatMap((c) => sim.T[c].sectors.filter((x) => x.user).map((x) => ({ town: c, name: x.name, gdp_share_pct: r1(x.nominal / sim.T[c].N * 100, 2), jobs: Math.round(x.emp) })));
-      if (newNodes.length) facts.new_buildings_at_end = newNodes;
-      const auto = ['US', 'CA'].filter((c) => sim.autoShift[c] > 0.0001).map((c) => ({ town: c, gdp_share_moved_from_wages_to_profits_pct: r1(sim.autoShift[c] * 100, 2),
-        automation_profits_bn: r1(sim.T[c].autoProfit / 1e9, 3), of_which_retained_or_buybacks_bn: r1(sim.T[c].autoRetained / 1e9, 3), left_labour_force_pct_of_pop: r1(((sim.jobsLeft && sim.jobsLeft[c]) || 0), 2), long_term_jobless_pp: r1(sim.jobsState ? sim.jobsState[c].perm : 0, 2), effective_tax_rate_on_them_pct: D.towns[c].autoTaxEff * 100, payroll_and_income_tax_rate_on_wages_pct: r1((D.towns[c].tax.pit + D.towns[c].tax.payroll) * 100, 1) }));
-      if (auto.length) facts.automation_income_shift = auto;
-    }
-    return facts;
-  }
+  // facts of the finished run: built by the shared harness so the server, the browser model and eval/ see the same data
+  function runFacts() { return window.EcoHarness.buildFacts({ sim, base, scenarios, D, label }); }
 
-  function mdToHtml(md) {
-    const esc = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const inline = (x) => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/_(\([^_]+\))_/g, '<i>$1</i>');
-    let html = '', inList = false;
-    for (const line of esc.split('\n')) {
-      const t = line.trim();
-      if (/^[-*] /.test(t)) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(t.slice(2))}</li>`; continue; }
-      if (inList) { html += '</ul>'; inList = false; }
-      if (/^#{1,4} /.test(t)) html += `<h4>${inline(t.replace(/^#+ /, ''))}</h4>`;
-      else if (t) html += `<p>${inline(t)}</p>`;
-    }
-    return html + (inList ? '</ul>' : '');
-  }
-
-  // offline fallback: a template story from the same facts
   function offlineStory(f) {
     const U = f.decade_totals.US, C = f.decade_totals.CA, out = [];
     const lead = U.real_gdp_per_person_10y_pct >= C.real_gdp_per_person_10y_pct ? 'Liberty Falls' : 'Maple Ridge';

@@ -1,0 +1,1719 @@
+{
+ "summary": {
+  "tag": "oneshot-qwen2.5_3b",
+  "strategy": "oneshot",
+  "model": "qwen2.5:3b",
+  "n": 32,
+  "mean": 0.545,
+  "perfect": 2,
+  "avg_s": 10.4,
+  "avg_calls": 1
+ },
+ "rows": [
+  {
+   "id": "oil-war-level",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 21488,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "months": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "War in the Middle East and Oil Price Shock",
+    "interpretation": "A war in the Middle East causes a significant increase in oil prices, leading to inflationary pressures and economic disruptions.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil_price_shock_2027",
+      "town": "both",
+      "start": "Mar 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": 120,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "oil-drop",
+   "score": 0.05,
+   "perfect": false,
+   "ms": 34635,
+   "calls": 1,
+   "extras": [
+    "macro_shock:gdp_growth",
+    "macro_shock:unemployment",
+    "macro_shock:inflation"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "months": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Oil Price Shock in Liberty Falls and Maple Ridge",
+    "interpretation": "Simulates a significant drop in oil prices, affecting both towns' economies.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil_price_drop",
+      "town": "both",
+      "start": "Jun 2027",
+      "months": 6,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": 40,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "macro_shock",
+      "label": "gdp_growth_drop_2027",
+      "town": "US",
+      "start": "Jun 2027",
+      "months": 6,
+      "ramp": 1,
+      "variable": "gdp_growth",
+      "mode": "set",
+      "value": -15,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "macro_shock",
+      "label": "unemployment_growth_2027",
+      "town": "US",
+      "start": "Jun 2027",
+      "months": 6,
+      "ramp": 1,
+      "variable": "unemployment",
+      "mode": "set",
+      "value": -15,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "macro_shock",
+      "label": "inflation_2027",
+      "town": "US",
+      "start": "Jun 2027",
+      "months": 6,
+      "ramp": 1,
+      "variable": "inflation",
+      "mode": "set",
+      "value": -15,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "oil-from-to",
+   "score": 0.4,
+   "perfect": false,
+   "ms": 19799,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "months": true,
+      "mode": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "War Impact on Oil Prices in 2027",
+    "interpretation": "A hypothetical war scenario is introduced, causing a significant increase in oil prices from the baseline level.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil_price_jump_2027",
+      "town": "both",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": 80,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tariff-steel-alu",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 18845,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "manu"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": false,
+      "months": false,
+      "tariff_coverage_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Tariff Event",
+    "interpretation": "In February 2027, the United States imposes a 25% tariff on Canadian imports of steel and aluminum. This event is triggered by the user's request.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariff US on CA Steel & Aluminum Feb 2027",
+      "town": "US",
+      "start": "Feb 2027",
+      "months": 1,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "manu",
+      "tariff_sectors": [
+       "manu"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 25,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tariff-ca-counter-autos",
+   "score": 0.4,
+   "perfect": false,
+   "ms": 8972,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "auto"
+     },
+     "found": true,
+     "checks": {
+      "imposer": false,
+      "tariff_rate": true,
+      "start": false,
+      "months": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Canada puts a 10% counter-tariff on US autos from mid 2027",
+    "interpretation": "In response to the previous tariff imposed by Canada, the United States imposes a 10% counter-tariff on Canadian auto imports. This event is expected to have significant economic impacts in both countries.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariff on US autos from CA",
+      "town": "US",
+      "start": "Jun 2027",
+      "months": 6,
+      "ramp": 10,
+      "variable": "none",
+      "mode": "add",
+      "value": 10,
+      "sector": "auto",
+      "tariff_sectors": [
+       "auto"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 10,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tariff-all-goods",
+   "score": 0.714,
+   "perfect": false,
+   "ms": 7398,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": false,
+      "months": true,
+      "tariff_coverage_pct": true
+     }
+    },
+    {
+     "minCount": {
+      "kind": "tariff",
+      "n": 4
+     },
+     "n": 1,
+     "pass": false
+    }
+   ],
+   "plan": {
+    "title": "US Tariff on Canadian Goods",
+    "interpretation": "A significant trade shock is introduced, affecting both economies and markets.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariff on Canadian Goods (Jan 2028 - Jan 2030)",
+      "town": "US",
+      "start": "Jan 2028",
+      "months": 24,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "set",
+      "value": 35,
+      "sector": "none",
+      "tariff_sectors": [
+       "none"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 35,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tariff-lumber",
+   "score": 0.6,
+   "perfect": false,
+   "ms": 8739,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "mining"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": false,
+      "tariff_coverage_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Washington Imposes 20% Duties on Canadian Softwood Lumber",
+    "interpretation": "In January 2027, Washington state imposes a 20% tariff on Canadian softwood lumber exports. This action is expected to reduce Canada's lumber exports to the US by approximately 15%, impacting both countries' economies.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariff on Softwood Lumber",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "oil",
+      "tariff_sectors": [
+       "mining"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 20,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tariff-mutual-autos",
+   "score": 0.667,
+   "perfect": false,
+   "ms": 13640,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "auto",
+      "imposer": "US"
+     },
+     "found": true,
+     "checks": {
+      "tariff_rate": true,
+      "start": false
+     }
+    },
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "auto",
+      "imposer": "CA"
+     },
+     "found": true,
+     "checks": {
+      "tariff_rate": true,
+      "start": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "US and CA Imposing Tariffs on Autos",
+    "interpretation": "In January 2027, the United States and Canada simultaneously introduce a 25% tariff on auto imports from each other. This event is expected to affect both economies by reducing exports and potentially impacting domestic industries.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "Tariffs on Autos (US)",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 1,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "auto",
+      "tariff_sectors": [
+       "auto"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 25,
+      "tariff_coverage_pct": 100,
+      "imposer": "US",
+      "node": null
+     },
+     {
+      "kind": "tariff",
+      "label": "Tariffs on Autos (CA)",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 1,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "auto",
+      "tariff_sectors": [
+       "auto"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 25,
+      "tariff_coverage_pct": 100,
+      "imposer": "CA",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "auto-office-us",
+   "score": 0.667,
+   "perfect": false,
+   "ms": 9520,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "prof"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "jobs_pct": true,
+      "reemploy_pct": true,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Automation Impact on Office Jobs",
+    "interpretation": "This scenario assumes a significant shift in employment patterns due to AI automation. In 2028, the office sector experiences a productivity shock (-40% change), leading to a reduction in workers needed per unit of output. Additionally, it is noted that only 30% of displaced workers find new jobs (reemploy_pct = 30%), while the rest remain unemployed or leave the labor force.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "AI_automation_office_sectors",
+      "town": "US",
+      "start": "Jan 2028",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": -40,
+      "sector": "prof",
+      "tariff_sectors": [],
+      "reemploy_pct": 30,
+      "jobs_pct": -40,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "robots-factories-ca",
+   "score": 0.6,
+   "perfect": false,
+   "ms": 8415,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "manu"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "jobs_pct": true,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Robots Replace Half of Factory Workers in Canada Starting 2029",
+    "interpretation": "This scenario assumes a significant automation impact on the manufacturing sector, reducing worker demand by half. The economy will likely see productivity gains and reduced unemployment.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "Auto_Sector_Shock_2029",
+      "town": "CA",
+      "start": "Jan 2029",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": -4,
+      "sector": "manu",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -50,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ai-banks-both",
+   "score": 1,
+   "perfect": true,
+   "ms": 8047,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "fin"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "jobs_pct": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "AI Replaces Jobs in Banking and Insurance",
+    "interpretation": "In 2028, automation leads to a significant job displacement in the banking and insurance sectors across both towns. This event assumes a moderate productivity gain of +3 pp for these industries.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "AI_Replaces_Jobs_Banks_Insurers",
+      "town": "both",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "oil",
+      "mode": "set",
+      "value": -3,
+      "sector": "fin",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -30,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "node-datacenter",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 7798,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "new_node"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "node.gdp_share_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "AI Data Center Hub Opening",
+    "interpretation": "In January 2027, a new industry building for an AI data center hub is added to the map of Liberty Falls. This hub represents approximately 1% of the town's GDP.",
+    "events": [
+     {
+      "kind": "new_node",
+      "label": "AI Hub",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 36,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "node-copper-mine",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 8514,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "new_node"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "node.gdp_share_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Copper Mine Construction in Maple Ridge",
+    "interpretation": "A new industry building is added to the town of Maple Ridge (Maple Ridge) at the start of the simulation. The construction of a large copper mine will take several years to fully ramp up, and its effects on the local economy are significant.",
+    "events": [
+     {
+      "kind": "new_node",
+      "label": "Copper Mine",
+      "town": "CA",
+      "start": "2028-01",
+      "months": 36,
+      "ramp": 1,
+      "variable": "pop_growth",
+      "mode": "add",
+      "value": 0.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "node-lng",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 8235,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "new_node"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "node.gdp_share_pct": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "LNG Export Plant Opening in Maple Ridge, CA",
+    "interpretation": "In January 2029, a new LNG export facility is established in Maple Ridge (Maple Ridge), significantly boosting the local economy and impacting Canada's energy sector.",
+    "events": [
+     {
+      "kind": "new_node",
+      "label": "LNG Export Plant",
+      "town": "CA",
+      "start": "Jan 2029",
+      "months": 12,
+      "ramp": 5,
+      "variable": "oil",
+      "mode": "multiply",
+      "value": 1.3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "fed-cut-set",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 7807,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "policy_rate"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Fed Rate Cut to 1%",
+    "interpretation": "In response to the scenario, the Federal Reserve (Fed) reduces its target federal funds rate from 3.63% to 1%. This cut is expected to stimulate economic growth and lower inflation.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "fed_rate_cut",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "policy_rate",
+      "mode": "set",
+      "value": 1,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "boc-hike-add",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 8071,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "policy_rate"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": true,
+      "mode": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Bank of Canada Rate Increase",
+    "interpretation": "In response to the scenario, the Bank of Canada (BoC) increases its policy rate by 2 percentage points for one year, starting in June 2026. This leads to a reduction in economic growth and higher interest rates.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "policy_rate_set_CA",
+      "town": "CA",
+      "start": "Jun 2026",
+      "months": 12,
+      "ramp": 1,
+      "variable": "policy_rate",
+      "mode": "set",
+      "value": 5.33,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "us-recession",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 8471,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "gdp_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "US Recession in 2028",
+    "interpretation": "In 2028, the economy of Liberty Falls (US) experiences a recession, leading to a significant drop in GDP growth. This is modeled as a macro_shock with a -4 pp change in real GDP growth for one year.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "GDP_Shock_2028",
+      "town": "US",
+      "start": "Jan 2028",
+      "months": 12,
+      "ramp": 1,
+      "variable": "gdp_growth",
+      "mode": "set",
+      "value": -4,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "pandemic",
+   "score": 0,
+   "perfect": false,
+   "ms": 13849,
+   "calls": 1,
+   "extras": [
+    "macro_shock:unemployment",
+    "macro_shock:unemployment"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "hosp"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "Pandemic Impact on Tourism and Travel",
+    "interpretation": "In response to a pandemic, the simulation will temporarily shut down the hospitality sector (hotels & tourism) in both towns. This will cause significant economic disruptions.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "Pandemic Impact Jan2027-Dec2027",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 9,
+      "ramp": 1,
+      "variable": "unemployment",
+      "mode": "add",
+      "value": 10,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "macro_shock",
+      "label": "Pandemic Impact Jan2027-Dec2027",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 9,
+      "ramp": 1,
+      "variable": "unemployment",
+      "mode": "add",
+      "value": 10,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "us-defense",
+   "score": 0.6,
+   "perfect": false,
+   "ms": 8251,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "gov_spending"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": false,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "US Defense Spending Increase",
+    "interpretation": "In January 2027, the United States increases its defense spending by 3% of GDP. This leads to higher government outlays and a potential impact on inflation as the US central bank may respond with rate hikes.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "gov_spending",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "gov_spending",
+      "mode": "add",
+      "value": 3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ca-tax-cut",
+   "score": 1,
+   "perfect": true,
+   "ms": 7441,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "taxes"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Tax Cut in Canada",
+    "interpretation": "In January 2028, the Canadian government reduces its tax rate by 1% of GDP. This is expected to boost consumer spending and economic activity.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "taxes_CA",
+      "town": "CA",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 1,
+      "variable": "taxes",
+      "mode": "set",
+      "value": -1,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ca-housing-crash",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 7484,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "house_price_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Canada House Price Shock",
+    "interpretation": "Simulates a significant decline in Canadian house prices, impacting the housing market and potentially affecting other sectors.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "house_price_growth_CA_2027-2028",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 24,
+      "ramp": 1,
+      "variable": "house_price_growth",
+      "mode": "set",
+      "value": -15,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ca-immigration",
+   "score": 0.6,
+   "perfect": false,
+   "ms": 8149,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "pop_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": false,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Canada Immigration Surge",
+    "interpretation": "A surge in immigration adds 1.5 percentage points to the Canadian population growth rate from 2027 to 2030, consistent with a significant influx of new residents.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "pop_growth_2027-2030",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 6,
+      "ramp": 2,
+      "variable": "pop_growth",
+      "mode": "add",
+      "value": 1.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "fx-cad-weak",
+   "score": 0,
+   "perfect": false,
+   "ms": 8533,
+   "calls": 1,
+   "extras": [
+    "macro_shock:bond_yield"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "fx"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "CAD depreciation from 2027",
+    "interpretation": "In response to the CAD depreciation, the U.S. Federal Reserve may raise interest rates to combat inflation, leading to a higher bond yield and potentially impacting equity markets.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "bond_yield_increase_2027",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "bond_yield",
+      "mode": "set",
+      "value": 3.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "stock-crash",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 9154,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "equities"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Stock Markets Crash 30%",
+    "interpretation": "In January 2028, the stock market in Liberty Falls (US) experiences a significant downturn of 30%, impacting investor confidence and economic sentiment.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "equities",
+      "town": "US",
+      "start": "Jan 2028",
+      "months": 12,
+      "ramp": 1,
+      "variable": "equities",
+      "mode": "multiply",
+      "value": 0.7,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "counterfactual-oil-2022",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 8760,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Oil Price Shock to US$150 Mid-2022",
+    "interpretation": "In mid-2022, the price of WTI oil surged from its baseline level. This sudden increase in oil prices would lead to higher inflation and could result in a significant impact on the economy.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil_price_shock_2022",
+      "town": "both",
+      "start": "Jun 2022",
+      "months": 6,
+      "ramp": 2,
+      "variable": "oil",
+      "mode": "set",
+      "value": 149.8,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "tech-boom",
+   "score": 0.8,
+   "perfect": false,
+   "ms": 7584,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "tech"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "months": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Tech Boom in Liberty Falls",
+    "interpretation": "The tech sector in Liberty Falls experiences a significant boost, contributing to higher GDP and stock market performance.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "tech_boom",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 24,
+      "ramp": 1,
+      "variable": "gdp_growth",
+      "mode": "add",
+      "value": 10,
+      "sector": "tech",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -20,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "metals-jump",
+   "score": 0.25,
+   "perfect": false,
+   "ms": 8428,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "metals"
+     },
+     "found": true,
+     "checks": {
+      "start": false,
+      "mode": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Metals Prices Jump 50% in 2028",
+    "interpretation": "In response to the metals price shock, Liberty Falls (US) experiences a significant increase in metal prices, which affects various sectors and macroeconomic indicators.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "metals_price_shock_2028",
+      "town": "both",
+      "start": "Jan 2028",
+      "months": 12,
+      "ramp": 1,
+      "variable": "metals",
+      "mode": "set",
+      "value": 136.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "us-inflation",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 6984,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "inflation"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "US Inflation Shock",
+    "interpretation": "In response to supply chain issues, the U.S. experiences a moderate increase in inflation.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "inflation_2027",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "inflation",
+      "mode": "add",
+      "value": 2,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "us-unemployment",
+   "score": 0.5,
+   "perfect": false,
+   "ms": 7506,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "unemployment"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "Unemployment Shock in US",
+    "interpretation": "In response to the scenario, the US experiences a significant increase in unemployment. This is expected given the macroeconomic conditions and historical trends.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "unemp_2029",
+      "town": "US",
+      "start": "Jan 2029",
+      "months": 12,
+      "ramp": 1,
+      "variable": "unemployment",
+      "mode": "set",
+      "value": 7.3,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "us-yields",
+   "score": 0.4,
+   "perfect": false,
+   "ms": 8150,
+   "calls": 1,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "bond_yield"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": false,
+      "mode": false,
+      "value": false
+     }
+    }
+   ],
+   "plan": {
+    "title": "US 10-Year Bond Yields Spike",
+    "interpretation": "The simulation starts with US 10-year bond yields at 3.63% in 2026, which then spikes by 1.5 percentage points to 5.13% starting from January 2027.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "bond_yield",
+      "town": "US",
+      "start": "Jan 2027",
+      "months": 1,
+      "ramp": 1,
+      "variable": "bond_yield",
+      "mode": "set",
+      "value": 5.13,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ca-farm-boom",
+   "score": 0,
+   "perfect": false,
+   "ms": 7574,
+   "calls": 1,
+   "extras": [
+    "macro_shock:gdp_growth"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "agri"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "Canada Agriculture Growth Scenario",
+    "interpretation": "Simulates a scenario where Canadian agriculture grows at an accelerated rate, contributing to overall economic growth in Canada.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "agri_can_2027-2029",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 3,
+      "ramp": 1,
+      "variable": "gdp_growth",
+      "mode": "add",
+      "value": 8,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  },
+  {
+   "id": "ca-drought",
+   "score": 0,
+   "perfect": false,
+   "ms": 7478,
+   "calls": 1,
+   "extras": [
+    "macro_shock:house_price_growth"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "agri"
+     },
+     "found": false
+    }
+   ],
+   "plan": {
+    "title": "Drought Hits Canadian Farms",
+    "interpretation": "A severe drought impacts the agricultural sector in Maple Ridge (Maple Ridge), Canada, leading to reduced crop yields and food prices.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "agri_drought_2027",
+      "town": "CA",
+      "start": "Jan 2027",
+      "months": 12,
+      "ramp": 1,
+      "variable": "house_price_growth",
+      "mode": "set",
+      "value": -5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": []
+  }
+ ]
+}

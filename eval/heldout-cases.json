@@ -1,0 +1,17 @@
+{
+  "_about": "Held-out scenarios written after the harness was tuned on interpret-cases.json. Never tune on these; they measure how well the harness generalises. Same format as interpret-cases.json.",
+  "cases": [
+    {"id":"h-oil-spike-pct","prompt":"Hurricanes knock out Gulf refineries and oil jumps 35% in September 2028 for 4 months","expect":[{"match":{"kind":"price_shock","variable":"oil"},"checks":{"start":"2028-09","months":4,"mode":"multiply","value":{"min":1.3,"max":1.4}}}],"allow":[{"kind":"sector_shock"}]},
+    {"id":"h-ca-tariff-energy","prompt":"The US puts a 10% tariff on Canadian oil and gas from May 2027","expect":[{"match":{"kind":"tariff","sector":"oil"},"checks":{"imposer":"US","tariff_rate":10,"start":"2027-05"}}]},
+    {"id":"h-ca-retaliate-steel","prompt":"Ottawa retaliates with a 25% tariff on American steel in April 2027","expect":[{"match":{"kind":"tariff","sector":"manu"},"checks":{"imposer":"CA","tariff_rate":25,"start":"2027-04"}}]},
+    {"id":"h-auto-trucking-ca","prompt":"Autonomous trucks replace 45% of Canadian trucking jobs from 2030","expect":[{"match":{"kind":"sector_shock","sector":"trans"},"checks":{"town":"CA","start":"2030-01","jobs_pct":{"min":-50,"max":-40},"value":{"min":0,"max":4}}}]},
+    {"id":"h-node-nuclear","prompt":"A small nuclear reactor comes online in Liberty Falls in 2028","expect":[{"match":{"kind":"new_node"},"checks":{"town":"US","start":"2028-01","node.gdp_share_pct":{"min":0.2,"max":3}}}],"allow":[{"kind":"sector_shock","sector":"util"}]},
+    {"id":"h-boc-set","prompt":"The Bank of Canada raises its rate to 4.5% in October 2027","expect":[{"match":{"kind":"macro_shock","variable":"policy_rate"},"checks":{"town":"CA","start":"2027-10","mode":"set","value":4.5}}]},
+    {"id":"h-ca-stimulus","prompt":"Canada boosts government spending by 2% of GDP for three years from 2027","expect":[{"match":{"kind":"macro_shock","variable":"gov_spending"},"checks":{"town":"CA","start":"2027-01","months":36,"mode":"add","value":2}}]},
+    {"id":"h-us-housing-boom","prompt":"US house prices rise 8 points faster each year during 2027 and 2028","expect":[{"match":{"kind":"macro_shock","variable":"house_price_growth"},"checks":{"town":"US","start":"2027-01","months":24,"value":8}}]},
+    {"id":"h-cad-strong","prompt":"The Canadian dollar strengthens to 1.25 per US dollar in 2028","expect":[{"match":{"kind":"price_shock","variable":"fx"},"checks":{"start":"2028-01","mode":"set","value":1.25}}]},
+    {"id":"h-wheat-drop","prompt":"Grain prices fall 30% in 2029 because of a global glut","expect":[{"match":{"kind":"price_shock","variable":"ag"},"checks":{"start":"2029-01","mode":"multiply","value":{"min":0.65,"max":0.75}}}],"allow":[{"kind":"sector_shock","sector":"agri"}]},
+    {"id":"h-ca-mining-slump","prompt":"Canadian mining slumps for a year in 2028 as demand collapses","expect":[{"match":{"kind":"sector_shock","sector":"mining"},"checks":{"town":"CA","start":"2028-01","months":12,"value":{"min":-50,"max":-3}}}],"allow":[{"kind":"price_shock","variable":"metals"}]},
+    {"id":"h-us-pop","prompt":"An immigration boom adds 0.8 points to US population growth from 2027","expect":[{"match":{"kind":"macro_shock","variable":"pop_growth"},"checks":{"town":"US","start":"2027-01","mode":"add","value":0.8}}]}
+  ]
+}

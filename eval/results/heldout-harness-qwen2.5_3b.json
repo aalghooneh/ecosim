@@ -1,0 +1,1523 @@
+{
+ "summary": {
+  "tag": "heldout-harness-qwen2.5_3b",
+  "strategy": "harness",
+  "model": "qwen2.5:3b",
+  "n": 12,
+  "mean": 0.979,
+  "perfect": 11,
+  "avg_s": 14.4,
+  "avg_calls": 2.08
+ },
+ "rows": [
+  {
+   "id": "h-oil-spike-pct",
+   "score": 1,
+   "perfect": true,
+   "ms": 11837,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "oil"
+     },
+     "found": true,
+     "checks": {
+      "start": true,
+      "months": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Hurricane-Induced Oil Price Shock",
+    "interpretation": "oil price moves +35% from its normal path from 2028-09 for 4 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +0.2% versus no scenario.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "oil price ×1.35",
+      "town": "both",
+      "start": "2028-09",
+      "months": 4,
+      "ramp": 2,
+      "variable": "oil",
+      "mode": "multiply",
+      "value": 1.35,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2028-09",
+     "months": 4,
+     "cues": [
+      "oil"
+     ],
+     "sectors": [
+      "oil"
+     ],
+     "towns": [],
+     "imposer": null,
+     "numbers": [
+      "35%",
+      "4"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Conflict in the Gulf sends crude to $135 for 8 months from April 2028",
+      "Oil prices go from $50 to $100 after a supply shock in 2029",
+      "An oil glut cuts crude prices by 40% during 2027",
+      "A 30% US tariff on Canadian energy and cars for 18 months starting 2027"
+     ],
+     "out": {
+      "thinking": "The text describes a hurricane event affecting the oil industry, causing a price shock. The duration is specified as 4 months starting from September 2028.",
+      "title": "Hurricane-Induced Oil Price Shock",
+      "events": [
+       {
+        "kind": "price_shock",
+        "target": "oil",
+        "town": "both",
+        "about": "Hurricanes knock out Gulf refineries and oil jumps 35% in September 2028 for 4 months"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "price_shock/oil/both",
+     "out": {
+      "thinking": "The text states that the price of oil increases by 35%. The normal price at the start is given as $59/bbl. We need to calculate the new price based on this increase and use the 'multiply' mode.",
+      "mode": "multiply",
+      "value": 1.35,
+      "start": "2028-09",
+      "months": 4,
+      "ramp": 2
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 0.2165824085786472,
+     "u": 0.0019725210078727073
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-ca-tariff-energy",
+   "score": 1,
+   "perfect": true,
+   "ms": 11572,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "oil"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Tariff on Canadian Oil and Gas",
+    "interpretation": "The US charges a 10% tariff on oil & gas imports from Canada from 2027-05 permanently, covering 60% of that trade. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was -0.5% versus no scenario. Assumptions: typical share of that industry's exports.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "US 10% tariff on oil (2027-05)",
+      "town": "US",
+      "start": "2027-05",
+      "months": 0,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "oil",
+      "tariff_sectors": [
+       "oil"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 10,
+      "tariff_coverage_pct": 60,
+      "imposer": "US",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-05",
+     "months": null,
+     "cues": [
+      "tariff"
+     ],
+     "sectors": [
+      "oil"
+     ],
+     "towns": [
+      "US",
+      "CA"
+     ],
+     "imposer": "US",
+     "numbers": [
+      "10%"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "A 30% US tariff on Canadian energy and cars for 18 months starting 2027",
+      "The US levies a 50% tariff on Canadian aluminum in 2028",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028",
+      "Ottawa slaps a 15% duty on American steel starting September 2027"
+     ],
+     "out": {
+      "thinking": "The text specifies a 10% tariff on Canadian oil and gas from May 2027. This fits the 'tariff' event type with an industry of oil, as well as specifying the country (US) imposing the tariff.",
+      "title": "Tariff on Canadian Oil and Gas",
+      "events": [
+       {
+        "kind": "tariff",
+        "target": "oil",
+        "town": "US",
+        "about": "The US imposes a 10% tariff on Canadian oil and gas from May 2027."
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "tariff/oil/US",
+     "out": {
+      "thinking": "Identify the key elements - who is imposing, what is being taxed, when it starts, how long it lasts, and if there are any specific details about ramp-up.",
+      "imposer": "US",
+      "tariff_rate": 10,
+      "start": "2027-05",
+      "months": 12
+     }
+    },
+    {
+     "step": "pin",
+     "notes": [
+      "tariff/oil: months 12 → 0 (no end given)",
+      "tariff/oil: tariff_coverage_pct 100 → 60 (typical share of that industry's exports)"
+     ]
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": -0.45886284087145457,
+     "u": 0.17938632149818012
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-ca-retaliate-steel",
+   "score": 1,
+   "perfect": true,
+   "ms": 12705,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "tariff",
+      "sector": "manu"
+     },
+     "found": true,
+     "checks": {
+      "imposer": true,
+      "tariff_rate": true,
+      "start": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "CA tariffs US Steel",
+    "interpretation": "Canada charges a 25% tariff on manufacturing imports from the US from 2027-04 permanently, covering 15% of that trade. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was -0.1% versus no scenario. Assumptions: typical share of that industry's exports.",
+    "events": [
+     {
+      "kind": "tariff",
+      "label": "CA 25% tariff on manu (2027-04)",
+      "town": "CA",
+      "start": "2027-04",
+      "months": 0,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "manu",
+      "tariff_sectors": [
+       "manu"
+      ],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 25,
+      "tariff_coverage_pct": 15,
+      "imposer": "CA",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-04",
+     "months": null,
+     "cues": [
+      "tariff"
+     ],
+     "sectors": [
+      "manu"
+     ],
+     "towns": [
+      "US",
+      "CA"
+     ],
+     "imposer": "CA",
+     "numbers": [
+      "25%"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Ottawa slaps a 15% duty on American steel starting September 2027",
+      "The US levies a 50% tariff on Canadian aluminum in 2028",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028",
+      "A 30% US tariff on Canadian energy and cars for 18 months starting 2027"
+     ],
+     "out": {
+      "thinking": "The text mentions Ottawa (Canada) imposing a tariff, but it specifies the exact date and industry. The event should be clearly stated without any ambiguity.",
+      "title": "CA tariffs US Steel",
+      "events": [
+       {
+        "kind": "tariff",
+        "target": "manu",
+        "town": "CA",
+        "about": "25% tariff on American steel in April 2027"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "tariff/manu/CA",
+     "out": {
+      "thinking": "The event describes Canada imposing a tariff on imported US-manufactured goods. The start date is given as April 2027, which translates to 2027-04. The tariff rate is provided as 25%. Since it's a retaliation or counter-tariff imposed by Canada, CA is the imposer.",
+      "imposer": "CA",
+      "tariff_rate": 25,
+      "start": "2027-04",
+      "months": 0
+     }
+    },
+    {
+     "step": "pin",
+     "notes": [
+      "tariff/manu: tariff_coverage_pct 100 → 15 (typical share of that industry's exports)"
+     ]
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": -0.10998764451517484,
+     "u": 0.046259485121631805
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-auto-trucking-ca",
+   "score": 0.75,
+   "perfect": false,
+   "ms": 16829,
+   "calls": 3,
+   "extras": [
+    "sector_shock:manu"
+   ],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "trans"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "jobs_pct": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Automation Removes Jobs in Canadian Trucking Industry",
+    "interpretation": "Automation removes 45% of manufacturing jobs in Maple Ridge from 2030-01; 50% of those workers eventually find new jobs (assumed productivity gain 0 pp). Automation removes 45% of transport & logistics jobs in Maple Ridge from 2030-01; 50% of those workers eventually find new jobs (assumed productivity gain 0 pp). The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was -3.8% versus no scenario. Assumptions: automation productivity gain is modest.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "Automation: manu jobs -45% (CA)",
+      "town": "CA",
+      "start": "2030-01",
+      "months": 0,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "manu",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -45,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     },
+     {
+      "kind": "sector_shock",
+      "label": "Automation: trans jobs -45% (CA)",
+      "town": "CA",
+      "start": "2030-01",
+      "months": 0,
+      "ramp": 1,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "trans",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": -45,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2030-01",
+     "months": null,
+     "cues": [
+      "automation"
+     ],
+     "sectors": [
+      "trans"
+     ],
+     "towns": [
+      "CA"
+     ],
+     "imposer": null,
+     "numbers": [
+      "45%"
+     ],
+     "fromTo": null,
+     "jobsPct": -45,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Self-driving trucks replace 60% of US trucking jobs starting 2030, and only 20% of drivers get new jobs",
+      "Generative AI wipes out 25% of jobs in Canadian offices from 2029; half of them find other work",
+      "Canadian unemployment climbs 2 points from 2028",
+      "The US levies a 50% tariff on Canadian aluminum in 2028"
+     ],
+     "out": {
+      "thinking": "The text mentions that autonomous trucks are replacing a significant portion (45%) of Canadian trucking jobs. This aligns with the sector_shock event type, specifically automation removing jobs in an industry.",
+      "title": "Automation Removes Jobs in Canadian Trucking Industry",
+      "events": [
+       {
+        "kind": "sector_shock",
+        "target": "manu",
+        "town": "CA",
+        "about": "automation removes 45% of Canadian trucking jobs from 2030-01"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "sector_shock/manu/CA",
+     "out": {
+      "thinking": "Automation in the trucking industry is causing a significant job loss.",
+      "value": -45,
+      "jobs_pct": -45,
+      "reemploy_pct": 50,
+      "start": "2030-01",
+      "months": 0,
+      "ramp": 1
+     }
+    },
+    {
+     "step": "fill",
+     "item": "sector_shock/trans/CA",
+     "out": {
+      "thinking": "The event describes the impact of autonomous trucks replacing a significant portion of Canadian trucking jobs. The percentage given is 45%, which aligns with the 'boom +5 to +20, slump -10 to -40' scale provided. This represents a substantial job loss in the sector.",
+      "value": -40,
+      "jobs_pct": -40,
+      "reemploy_pct": 50,
+      "start": "2030-01",
+      "months": 0,
+      "ramp": 1
+     }
+    },
+    {
+     "step": "pin",
+     "notes": [
+      "sector_shock/manu: value -45 → 0 (automation productivity gain is modest)",
+      "sector_shock/trans: jobs_pct -40 → -45 (share of jobs in text)",
+      "sector_shock/trans: value -40 → 0 (automation productivity gain is modest)"
+     ]
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": -3.775409170750277,
+     "u": 4.64949121116628
+    },
+    {
+     "step": "done",
+     "events": 2
+    }
+   ]
+  },
+  {
+   "id": "h-node-nuclear",
+   "score": 1,
+   "perfect": true,
+   "ms": 17367,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "new_node"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "node.gdp_share_pct": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "New Nuclear Reactor Online in Liberty Falls",
+    "interpretation": "A new Small Nuclear Reactor is built in Liberty Falls from 2028-01, ramping up over 12 months to 2% of GDP. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +2.0% versus no scenario.",
+    "events": [
+     {
+      "kind": "new_node",
+      "label": "New Small Nuclear Reactor in US (2028-01)",
+      "town": "US",
+      "start": "2028-01",
+      "months": 0,
+      "ramp": 12,
+      "variable": "none",
+      "mode": "none",
+      "value": 0,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": {
+       "key": "smallnuclear",
+       "name": "Small Nuclear Reactor",
+       "short": "Nuclear Reactor",
+       "icon": "☢️",
+       "zone": "ind",
+       "gdp_share_pct": 2,
+       "growth_pct": 4,
+       "jobs_share_pct": 0.5,
+       "suppliers": [
+        {
+         "sector": "util",
+         "weight": 1
+        },
+        {
+         "sector": "manu",
+         "weight": 0.3
+        }
+       ],
+       "customers": [
+        {
+         "sector": "constr",
+         "weight": 0.7
+        },
+        {
+         "sector": "gov",
+         "weight": 0.3
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2028-01",
+     "months": null,
+     "cues": [
+      "new_node"
+     ],
+     "sectors": [
+      "util"
+     ],
+     "towns": [
+      "US"
+     ],
+     "imposer": null,
+     "numbers": [],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "A battery gigafactory is built in Maple Ridge starting 2027",
+      "A potash mine opens in Canada in mid-2027",
+      "Liberty Falls gets a new semiconductor fab in 2028",
+      "Ottawa slaps a 15% duty on American steel starting September 2027"
+     ],
+     "out": {
+      "thinking": "The text mentions a new nuclear reactor being built in Liberty Falls starting in 2028. This aligns with the 'new_node' event type, as it describes the construction of a new industrial facility.",
+      "title": "New Nuclear Reactor Online in Liberty Falls",
+      "events": [
+       {
+        "kind": "new_node",
+        "target": "util",
+        "town": "US",
+        "about": "A small nuclear reactor comes online in Liberty Falls in 2028"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "new_node/new_industry/US",
+     "out": {
+      "thinking": "A small nuclear reactor will likely have a significant impact on the local economy, potentially around 1-3% of GDP. It is capital-intensive and could be used by utilities for power generation.",
+      "name": "Small Nuclear Reactor",
+      "short": "Nuclear Reactor",
+      "icon": "☢️",
+      "zone": "ind",
+      "gdp_share_pct": 2,
+      "growth_pct": 4,
+      "jobs_share_pct": 0.5,
+      "suppliers": [
+       {
+        "sector": "util",
+        "weight": 1
+       },
+       {
+        "sector": "manu",
+        "weight": 0.3
+       }
+      ],
+      "customers": [
+       {
+        "sector": "constr",
+        "weight": 0.7
+       },
+       {
+        "sector": "gov",
+        "weight": 0.3
+       }
+      ],
+      "start": "2028-01",
+      "ramp": 12
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 2.012616900735642,
+     "u": 0
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-boc-set",
+   "score": 1,
+   "perfect": true,
+   "ms": 12328,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "policy_rate"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "policy rate → 4.5 (CA)",
+    "interpretation": "policy rate goes to 4.5% from 2027-10 permanently. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was -1.8% versus no scenario.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "policy rate → 4.5 (CA)",
+      "town": "CA",
+      "start": "2027-10",
+      "months": 0,
+      "ramp": 3,
+      "variable": "policy_rate",
+      "mode": "set",
+      "value": 4.5,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-10",
+     "months": null,
+     "cues": [
+      "policy_rate"
+     ],
+     "sectors": [],
+     "towns": [
+      "CA"
+     ],
+     "imposer": null,
+     "numbers": [
+      "4.5%"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "The Federal Reserve lowers interest rates to 2% in March 2027",
+      "The Bank of Canada cuts by 1.5 points in 2028",
+      "A potash mine opens in Canada in mid-2027",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028"
+     ],
+     "out": {
+      "thinking": "The text mentions the Bank of Canada raising interest rates, which is a macroeconomic event that affects policy_rate. However, I need to check if there are any other events implied or directly stated by the text.",
+      "title": "",
+      "events": [
+       {
+        "kind": "macro_shock",
+        "target": "policy_rate",
+        "town": "CA",
+        "about": "The Bank of Canada raises its rate to 4.5% in October 2027"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "macro_shock/policy_rate/CA",
+     "out": {
+      "thinking": "The Bank of Canada raising its policy rate indicates an increase, not a decrease or cut.",
+      "mode": "set",
+      "value": 4.5,
+      "start": "2027-10",
+      "months": 0,
+      "ramp": 3
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": -1.758246998035362,
+     "u": 0.7357570543847904
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-ca-stimulus",
+   "score": 1,
+   "perfect": true,
+   "ms": 12649,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "gov_spending"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "months": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "government spending +2 (CA)",
+    "interpretation": "government spending +2% of GDP in Maple Ridge from 2027-01 for 36 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +1.5% versus no scenario.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "government spending +2 (CA)",
+      "town": "CA",
+      "start": "2027-01",
+      "months": 36,
+      "ramp": 3,
+      "variable": "gov_spending",
+      "mode": "add",
+      "value": 2,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-01",
+     "months": 36,
+     "cues": [
+      "gov_spending"
+     ],
+     "sectors": [],
+     "towns": [
+      "CA"
+     ],
+     "imposer": null,
+     "numbers": [
+      "2% of gdp"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Washington launches a stimulus worth 2% of GDP in 2027 for two years",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028",
+      "A potash mine opens in Canada in mid-2027",
+      "The Bank of Canada cuts by 1.5 points in 2028"
+     ],
+     "out": {
+      "thinking": "The text mentions Canada boosting government spending, which is a macroeconomic event. However, the rules specify that only add events the text states or clearly implies. The text does not mention any specific sectors or industries being affected by this increase in government spending.",
+      "title": "",
+      "events": [
+       {
+        "kind": "macro_shock",
+        "target": "gov_spending",
+        "town": "CA",
+        "about": "Canada boosts government spending by 2% of GDP for three years from 2027"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "macro_shock/gov_spending/CA",
+     "out": {
+      "thinking": "The text describes a boost in government spending, which is an addition to the base level.",
+      "mode": "add",
+      "value": 2,
+      "start": "2027-01",
+      "months": 36,
+      "ramp": 3
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 1.5241230449672294,
+     "u": 0.3074447885626128
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-us-housing-boom",
+   "score": 1,
+   "perfect": true,
+   "ms": 14234,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "house_price_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "months": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "US House Prices Growth Boost",
+    "interpretation": "house-price growth +8 pp in Liberty Falls from 2027-01 for 24 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +0.0% versus no scenario.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "house-price growth +8 (US)",
+      "town": "US",
+      "start": "2027-01",
+      "months": 24,
+      "ramp": 1,
+      "variable": "house_price_growth",
+      "mode": "add",
+      "value": 8,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-01",
+     "months": null,
+     "cues": [
+      "house_price_growth"
+     ],
+     "sectors": [],
+     "towns": [
+      "US"
+     ],
+     "imposer": null,
+     "numbers": [
+      "8 points"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "US home prices drop 10% a year in 2028 and 2029",
+      "US construction booms, growing 12 points faster for 18 months from 2027",
+      "The US cuts immigration sharply from 2027, lowering population growth by 0.5 points",
+      "Ottawa slaps a 15% duty on American steel starting September 2027"
+     ],
+     "out": {
+      "thinking": "The text mentions US home prices rising by 8 points per year in 2027 and 2028. This directly implies a macro_shock for house_price_growth, as the text specifies the rate of growth.",
+      "title": "US House Prices Growth Boost",
+      "events": [
+       {
+        "kind": "macro_shock",
+        "target": "house_price_growth",
+        "town": "US",
+        "about": "US house prices rise 8 points faster each year during 2027 and 2028"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "macro_shock/house_price_growth/US",
+     "out": {
+      "thinking": "The text indicates that the increase happens at a faster rate each year, starting from 2027-01. The increase is 8 points per year for two years.",
+      "mode": "add",
+      "value": 8,
+      "start": "2027-01",
+      "months": 24,
+      "ramp": 1
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 0,
+     "u": 0
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-cad-strong",
+   "score": 1,
+   "perfect": true,
+   "ms": 15108,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "fx"
+     },
+     "found": true,
+     "checks": {
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Price Shock: CAD/USD exchange rate",
+    "interpretation": "USD/CAD goes to 1.25 from 2028-01 for 12 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +0.0% versus no scenario.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "USD/CAD → 1.25",
+      "town": "both",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 3,
+      "variable": "fx",
+      "mode": "set",
+      "value": 1.25,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2028-01",
+     "months": null,
+     "cues": [
+      "fx"
+     ],
+     "sectors": [],
+     "towns": [
+      "US",
+      "CA"
+     ],
+     "imposer": null,
+     "numbers": [
+      "1.25"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "The loonie strengthens to 1.20 per US dollar in 2028",
+      "The US levies a 50% tariff on Canadian aluminum in 2028",
+      "A 30% US tariff on Canadian energy and cars for 18 months starting 2027",
+      "Ottawa slaps a 15% duty on American steel starting September 2027"
+     ],
+     "out": {
+      "thinking": "The text mentions that the Canadian dollar (CAD) strengthens to 1.25 against the US dollar (USD). This indicates a price shock affecting the CAD, which is equivalent to an FX event impacting both countries but focusing on Canada specifically.",
+      "title": "Price Shock: CAD/USD exchange rate",
+      "events": [
+       {
+        "kind": "price_shock",
+        "target": "fx",
+        "town": "CA",
+        "about": "CAD strengthens to 1.25 per USD in 2028"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "price_shock/fx/both",
+     "out": {
+      "thinking": "The text indicates that the Canadian dollar (CAD) strengthens to 1.25 per US dollar starting from 2028-01, which is a level change rather than a percentage change.",
+      "mode": "set",
+      "value": 1.25,
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 3
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 0,
+     "u": 0
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-wheat-drop",
+   "score": 1,
+   "perfect": true,
+   "ms": 18664,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "price_shock",
+      "variable": "ag"
+     },
+     "found": true,
+     "checks": {
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Grain Prices Fall Due to Global Glut",
+    "interpretation": "farm prices moves -30% from its normal path from 2029-01 for 12 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +0.0% versus no scenario.",
+    "events": [
+     {
+      "kind": "price_shock",
+      "label": "farm prices ×0.7",
+      "town": "both",
+      "start": "2029-01",
+      "months": 12,
+      "ramp": 2,
+      "variable": "ag",
+      "mode": "multiply",
+      "value": 0.7,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2029-01",
+     "months": null,
+     "cues": [
+      "ag"
+     ],
+     "sectors": [
+      "agri"
+     ],
+     "towns": [],
+     "imposer": null,
+     "numbers": [
+      "30%"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Food and crop prices rise 25% in 2028",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028",
+      "An oil glut cuts crude prices by 40% during 2027",
+      "US home prices drop 10% a year in 2028 and 2029"
+     ],
+     "out": {
+      "thinking": "The text mentions grain (agricultural products) prices falling due to a global glut. This aligns with the price_shock/ag event type, as it describes a significant drop in agricultural commodity prices.",
+      "title": "Grain Prices Fall Due to Global Glut",
+      "events": [
+       {
+        "kind": "price_shock",
+        "target": "ag",
+        "town": "both",
+        "about": "Grain prices fall 30% in 2029"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "price_shock/ag/both",
+     "out": {
+      "thinking": "The grain price is falling by 30%, so the new price will be 70% of the original. Given that the normal path for oil (which we can assume to be similar) is $57/bbl, a 30% decrease means the current price should be around $40-$46/bbl. The text mentions USD/CAD as 1.313, but this doesn't directly apply",
+      "mode": "multiply",
+      "value": 0.7,
+      "start": "2029-01",
+      "months": 12,
+      "ramp": 2
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 0,
+     "u": 0
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-ca-mining-slump",
+   "score": 1,
+   "perfect": true,
+   "ms": 16061,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "sector_shock",
+      "sector": "mining"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "months": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Mining Sector Shocks in Canada",
+    "interpretation": "mining, metals & forestry growth changes by -30 pp a year in Maple Ridge from 2028-01 for 12 months. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was -0.6% versus no scenario.",
+    "events": [
+     {
+      "kind": "sector_shock",
+      "label": "mining, metals & forestry -30 pp (CA)",
+      "town": "CA",
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 6,
+      "variable": "none",
+      "mode": "none",
+      "value": -30,
+      "sector": "mining",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2028-01",
+     "months": 12,
+     "cues": [
+      "sector"
+     ],
+     "sectors": [
+      "mining"
+     ],
+     "towns": [
+      "CA"
+     ],
+     "imposer": null,
+     "numbers": [],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "Wildfires hit Canadian forestry hard in summer 2027 for 6 months",
+      "An energy crisis adds 3 points to Canadian inflation in 2028",
+      "A Canadian tourism boom adds 6 points to hotel growth through 2028",
+      "US construction booms, growing 12 points faster for 18 months from 2027"
+     ],
+     "out": {
+      "thinking": "The text mentions that Canadian mining industry experiences a slump lasting one year starting from 2028. This directly aligns with the sector_shock event type, which is used when an industry's growth changes significantly.",
+      "title": "Mining Sector Shocks in Canada",
+      "events": [
+       {
+        "kind": "sector_shock",
+        "target": "mining",
+        "town": "CA",
+        "about": "Canadian mining slumps for a year from 2028-01"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "sector_shock/mining/CA",
+     "out": {
+      "thinking": "The event describes a one-year slump in the Canadian mining sector. Given that it's a temporary downturn, we should use a value between -10 and -40 to represent this. A value of -30 seems appropriate as it falls within the given range.",
+      "value": -30,
+      "jobs_pct": 0,
+      "reemploy_pct": 50,
+      "start": "2028-01",
+      "months": 12,
+      "ramp": 6
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": -0.6298573194087331,
+     "u": 0.2545491707069294
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  },
+  {
+   "id": "h-us-pop",
+   "score": 1,
+   "perfect": true,
+   "ms": 12983,
+   "calls": 2,
+   "extras": [],
+   "error": null,
+   "detail": [
+    {
+     "match": {
+      "kind": "macro_shock",
+      "variable": "pop_growth"
+     },
+     "found": true,
+     "checks": {
+      "town": true,
+      "start": true,
+      "mode": true,
+      "value": true
+     }
+    }
+   ],
+   "plan": {
+    "title": "Population Growth Boost from Immigration Boom",
+    "interpretation": "population growth +0.8 pp in Liberty Falls from 2027-01 permanently. The simulator works out the knock-on effects itself (prices, interest rates, jobs, trade, taxes). In a test run the biggest real-GDP effect was +0.0% versus no scenario.",
+    "events": [
+     {
+      "kind": "macro_shock",
+      "label": "population growth +0.8 (US)",
+      "town": "US",
+      "start": "2027-01",
+      "months": 0,
+      "ramp": 3,
+      "variable": "pop_growth",
+      "mode": "add",
+      "value": 0.8,
+      "sector": "none",
+      "tariff_sectors": [],
+      "reemploy_pct": 50,
+      "jobs_pct": 0,
+      "tariff_rate": 0,
+      "tariff_coverage_pct": 0,
+      "imposer": "none",
+      "node": null
+     }
+    ]
+   },
+   "trace": [
+    {
+     "step": "analyze",
+     "start": "2027-01",
+     "months": null,
+     "cues": [
+      "pop_growth"
+     ],
+     "sectors": [],
+     "towns": [
+      "US"
+     ],
+     "imposer": null,
+     "numbers": [
+      "0.8 points"
+     ],
+     "fromTo": null,
+     "jobsPct": null,
+     "reemploy": null
+    },
+    {
+     "step": "route",
+     "examples": [
+      "The US cuts immigration sharply from 2027, lowering population growth by 0.5 points",
+      "US construction booms, growing 12 points faster for 18 months from 2027",
+      "The US raises taxes by 1.5% of GDP from 2029",
+      "In retaliation, Canada hits US farm products with 20% tariffs from March 2028"
+     ],
+     "out": {
+      "thinking": "The text mentions an immigration boom increasing the US population growth by 0.8 points, which aligns with a macro_shock/pop_growth/US event. No other events are implied or stated in the text.",
+      "title": "Population Growth Boost from Immigration Boom",
+      "events": [
+       {
+        "kind": "macro_shock",
+        "target": "pop_growth",
+        "town": "US",
+        "about": "population growth +0.8 points from 2027-01"
+       }
+      ]
+     }
+    },
+    {
+     "step": "fill",
+     "item": "macro_shock/pop_growth/US",
+     "out": {
+      "thinking": "Population growth increase is positive.",
+      "mode": "add",
+      "value": 0.8,
+      "start": "2027-01",
+      "months": 0,
+      "ramp": 3
+     }
+    },
+    {
+     "step": "pin",
+     "notes": []
+    },
+    {
+     "step": "verify",
+     "issues": [],
+     "gdp": 0,
+     "u": 0
+    },
+    {
+     "step": "done",
+     "events": 1
+    }
+   ]
+  }
+ ]
+}

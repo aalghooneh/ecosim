@@ -33,8 +33,19 @@ Write an end-of-run report that tells the story of the decade in plain, vivid bu
 Rules: use ONLY numbers present in the facts (you may round, take differences and describe directions). Never invent events. Keep it about 450–700 words. Use markdown: ### headings, **bold** for key numbers, "- " bullets. No tables, no title line.`;
 
   // Small local models sometimes fill fields that don't apply to an event's kind; reset them.
+  // The engine reads start as YYYY-MM; small models often write "Mar 2027" or "March 2027" instead.
+  const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function normStart(s) {
+    const t = String(s || '').trim();
+    let m = /^(\d{4})(?:[-/ ](\d{1,2}))?/.exec(t);
+    if (m) return m[1] + '-' + String(m[2] ? Math.min(12, Math.max(1, +m[2])) : 1).padStart(2, '0');
+    m = /^([a-z]{3})[a-z]*\.?,? +(\d{4})/i.exec(t);
+    if (m && MON.includes(m[1].toLowerCase())) return m[2] + '-' + String(MON.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0');
+    return t;
+  }
+
   function tidy(ev) {
-    const e = { ...ev, ramp: Math.max(1, Math.round(ev.ramp || 1)), months: Math.max(0, Math.round(ev.months || 0)) };
+    const e = { ...ev, start: normStart(ev.start), ramp: Math.max(1, Math.round(ev.ramp || 1)), months: Math.max(0, Math.round(ev.months || 0)) };
     if (e.kind !== 'sector_shock') Object.assign(e, { jobs_pct: 0, reemploy_pct: 50 });
     if (e.kind !== 'sector_shock' && e.kind !== 'tariff') e.sector = 'none';
     if (e.kind !== 'tariff') Object.assign(e, { tariff_sectors: [], tariff_rate: 0, tariff_coverage_pct: 0, imposer: 'none' });
