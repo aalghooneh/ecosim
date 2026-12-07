@@ -1,6 +1,6 @@
 /* EcoSim v1 — simulation engine.
  * Monthly, two-town macro model. The period is configurable with setPeriod({start, takeover, end}):
- *   - start (Jan, 2006–2021) .. takeover: macro drivers follow published history (data.js, actuals.js)
+ *   - start (Jan, 1996–2021) .. takeover: macro drivers follow published history (data.js, actuals.js)
  *   - takeover (Jan, default 2026) onward: endogenous projection (IS curve, Phillips curve, Okun's law,
  *     Taylor rule, term structure, commodity/FX processes, equity GBM, random shocks)
  *   - Each town: 18 sectors, employment, wages, profits, taxes, government budget & debt,
@@ -51,7 +51,7 @@
   // ---------- simulated period ----------
   // start: first simulated year (Jan). takeover: first projected year (Jan); before it the drivers follow history.
   // end: the run stops at Jan of this year. The default 2021 → 2026 → 2031 is the calibrated setup.
-  const PERIOD_LIMITS = { start: [2006, 2021], takeover: [2007, 2026], end: [2008, 2031] };
+  const PERIOD_LIMITS = { start: [1996, 2021], takeover: [1997, 2026], end: [1998, 2031] };
   function setPeriod(o = {}) {
     const start = Math.round(o.start ?? 2021), takeover = Math.round(o.takeover ?? 2026), end = Math.round(o.end ?? 2031);
     if (!(start >= PERIOD_LIMITS.start[0] && start <= PERIOD_LIMITS.start[1])) throw new Error(`start must be ${PERIOD_LIMITS.start.join('–')}`);

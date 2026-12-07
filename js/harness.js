@@ -69,7 +69,7 @@
     const dateRe = /\b(?:(early|mid|late|end of|start of|beginning of)[- ]?)?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?((?:19|20)\d\d)(?:-(\d{1,2}))?\b/g;
     let mm;
     while ((mm = dateRe.exec(t))) {
-      const y = +mm[3]; if (y < 2006 || y > 2031) continue;
+      const y = +mm[3]; if (y < 1996 || y > 2031) continue;
       let mo = 1;
       if (mm[4]) mo = +mm[4];
       else if (mm[2]) mo = MONTHS[mm[2]];
