@@ -157,8 +157,10 @@ regressed forward on its value at the start:
 | Canada | 1977–1995 | 0.87 | 0.68 |
 | Canada | 1996–2021 | 0.64 | 0.39 |
 
-The persistence differs a lot between periods and countries, so carrying the starting residual forward (an
-"intercept correction") is not used.
+The persistence differs a lot between periods and countries, so a full, permanent carry-forward (an "intercept
+correction") would be risky. EcoSim carries half of the residual at the takeover, fading with a 3-year time constant
+(about a quarter of it on average over five years, inside the range above). In the fourteen-start backtest this
+lowered Bank of Canada errors in both modes and left the Fed about unchanged.
 
 ## References
 

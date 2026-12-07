@@ -28,7 +28,7 @@ Critical events given to the model (`DATA.critical` in `js/data.js`):
 - **Without knowing the events, USD/CAD cannot be forecast**, by EcoSim or, as decades of research show, by anyone's model. Blind error: 0.094 and 0.053, against 0.112 and 0.042 for no change. One year ahead, with the takeover rolled every January, the blind model's error is 0.061 / 0.031 against 0.059 / 0.031 for no change (2007–2015 / 2016–2025): the classic Meese–Rogoff result. With the events known it is 0.047 / 0.022.
 
 - **Fourteen start dates, 1997 to 2023, five years each** (section "Many start dates"): with the events known, USD/CAD error averages 0.052 against 0.121 for no change, and the model beats no change on 8 of 9 variables. Blind, USD/CAD error is 0.120: as good as no change, and no better.
-- **1997–2006, the decade added last:** USD/CAD error 0.043 events-aware, 0.113 blind, 0.119 no change; bond yields 0.57 (US) and 0.57 (Canada) against 1.30 and 1.17 for no change. **Policy rates are still the weak spot:** the model's Fed rate averages 1.9% against an actual 3.7%, and its Bank of Canada rate 1.9% against 3.7%, because the neutral interest rate was much higher then than the model's fixed 0.3% (US) and 0.0% (Canada). The published real-time estimate of the neutral rate (Holston–Laubach–Williams) does not fix this: used at each start date it makes Bank of Canada errors worse (section "Many start dates").
+- **1997–2006, the decade added last:** USD/CAD error 0.043 events-aware, 0.113 blind, 0.119 no change; bond yields 0.53 (US) and 0.55 (Canada) against 1.30 and 1.17 for no change. **Policy rates are still the weak spot:** the model's Fed rate averages 1.9% against an actual 3.7%, and its Bank of Canada rate 2.0% against 3.7%, because the neutral interest rate was much higher then than the model's fixed 0.3% (US) and 0.0% (Canada). The published real-time estimate of the neutral rate (Holston–Laubach–Williams) does not fix this: used at each start date it makes Bank of Canada errors worse (section "Many start dates").
 
 So the model is useful for **"what would USD/CAD do if …"** questions (a stronger US dollar, an oil crash, a rate move by the Fed or the Bank of Canada, tariffs) and gets the direction and rough size of those effects right historically, but it cannot know in advance which of those things will happen.
 
@@ -50,6 +50,7 @@ Each change fixes a specific failure seen in a replay. The first group was chose
 | Canadian unemployment fell while population boomed in 2022–24 | Newcomers join the labour force at once, while spending and hiring catch up over about two years. |
 | _December 2026:_ the simulated Fed–BoC rate gap pushed USD/CAD the wrong way in every decade | The model's own rate gap no longer enters the USD/CAD equation (it was +4% per point). Its effect changes sign between 1996–2005 and 2006–2026, and removing it lowered the USD/CAD error at all fourteen start dates combined, in both modes. Rate changes a user imposes in a scenario still move the loonie by 4% per point. |
 | _December 2026:_ bond yields fell 1.5–2.5 points too low in 1997–2005 and were worse than no change | Ten-year yields start from the market level at the takeover and move with policy: 0.45 pt per point of policy change (US); Canada's follows 0.8 of the US 10-year plus 0.14 of the BoC rate. Coefficients estimated on 1976–1995. They used to be pulled to a fixed long-run level, which the data (a random walk) does not support. |
+| _December 2026:_ policy rates far too low in 1997–2001 | Intercept correction: the gap between the actual policy rate and the model's rule at the takeover (how the central bank then saw the neutral rate) is half carried forward, fading over about 3 years. Bank of Canada error across the fourteen starts falls by about a tenth in both modes; the Fed is unchanged, because its 1998–2000 rates reflect a boom the model does not foresee. |
 | _December 2026:_ the Bank of Canada sat near zero in 1998–2002 because the model read 8–9% unemployment as deep slack | Canada's normal unemployment rate is half the long-run 6.2% and half the average of the ten years before the takeover (7.9% for a 1997 start, 6.4% for 2026). The US keeps a fixed 4.2%: blending made US unemployment worse after 2008. |
 
 ## Study case 0: 1996–2006: the Asian and Russian crises, the dot-com boom and bust, 9/11
@@ -59,14 +60,14 @@ Average error over the projected months (model median minus actual, in the varia
 | Variable | Events-aware | Blind | No change | Actual inside events-aware 10–90% band |
 |---|---|---|---|---|
 | USD/CAD | 0.043 | 0.113 | 0.119 | 20% |
-| Fed rate (%) | 1.98 | 1.98 | 1.90 | 43% |
-| BoC rate (%) | 2.33 | 1.78 | 1.07 | 29% |
-| US unemployment (%) | 0.75 | 0.83 | 0.68 | 13% |
-| Canada unemployment (%) | 0.53 | 0.59 | 2.12 | 55% |
-| US inflation (%) | 0.49 | 0.74 | 1.00 | 42% |
-| Canada inflation (%) | 0.69 | 0.65 | 0.70 | 41% |
-| US 10-year yield (%) | 0.57 | 0.60 | 1.30 | 62% |
-| Canada 10-year yield (%) | 0.57 | 0.54 | 1.17 | 62% |
+| Fed rate (%) | 1.88 | 1.86 | 1.90 | 44% |
+| BoC rate (%) | 2.12 | 1.70 | 1.07 | 32% |
+| US unemployment (%) | 0.73 | 0.82 | 0.68 | 12% |
+| Canada unemployment (%) | 0.61 | 0.68 | 2.12 | 53% |
+| US inflation (%) | 0.49 | 0.76 | 1.00 | 39% |
+| Canada inflation (%) | 0.69 | 0.65 | 0.70 | 43% |
+| US 10-year yield (%) | 0.53 | 0.56 | 1.30 | 63% |
+| Canada 10-year yield (%) | 0.55 | 0.52 | 1.17 | 60% |
 | WTI oil (US$ per barrel) | given (actual) | 9.5 | 9.5 | – |
 
 ![USD/CAD 1996–2006](backtest/c-fx.svg)
@@ -78,15 +79,15 @@ Average error over the projected months (model median minus actual, in the varia
 
 | Year | USD/CAD blind | events-aware | actual | Fed model | actual | BoC model | actual | US CPI model | actual | CA CPI model | actual | US unemp. model | actual | CA unemp. model | actual |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1997 | 1.356 | 1.450 | 1.385 | 4.0 | 5.5 | 1.7 | 3.3 | 2.2 | 2.3 | 1.4 | 1.6 | 5.1 | 4.9 | 9.2 | 9.1 |
-| 1998 | 1.361 | 1.546 | 1.484 | 2.1 | 5.4 | 0.8 | 4.9 | 1.1 | 1.5 | 0.9 | 1.0 | 5.0 | 4.5 | 8.8 | 8.3 |
-| 1999 | 1.374 | 1.504 | 1.486 | 1.4 | 5.0 | 0.5 | 4.7 | 2.0 | 2.2 | 1.7 | 1.7 | 5.0 | 4.2 | 8.9 | 7.6 |
-| 2000 | 1.377 | 1.486 | 1.486 | 1.5 | 6.2 | 0.3 | 5.5 | 2.9 | 3.4 | 2.6 | 2.7 | 4.8 | 4.0 | 8.4 | 6.8 |
-| 2001 | 1.370 | 1.572 | 1.549 | 1.5 | 3.9 | 1.6 | 4.2 | 1.8 | 2.8 | 1.9 | 2.5 | 4.8 | 4.7 | 7.8 | 7.2 |
-| 2002 | 1.366 | 1.565 | 1.571 | 1.1 | 1.7 | 2.0 | 2.4 | 1.9 | 1.6 | 2.3 | 2.3 | 5.0 | 5.8 | 7.8 | 7.7 |
-| 2003 | 1.358 | 1.393 | 1.401 | 1.4 | 1.1 | 2.6 | 2.9 | 2.4 | 2.3 | 2.7 | 2.8 | 4.7 | 6.0 | 7.5 | 7.6 |
-| 2004 | 1.347 | 1.272 | 1.302 | 1.9 | 1.3 | 3.2 | 2.3 | 3.0 | 2.7 | 3.4 | 1.9 | 4.4 | 5.5 | 7.1 | 7.1 |
-| 2005 | 1.348 | 1.226 | 1.211 | 2.3 | 3.2 | 4.0 | 2.6 | 3.2 | 3.4 | 3.7 | 2.2 | 4.2 | 5.1 | 6.8 | 6.8 |
+| 1997 | 1.356 | 1.450 | 1.385 | 4.1 | 5.5 | 2.2 | 3.3 | 2.2 | 2.3 | 1.4 | 1.6 | 5.1 | 4.9 | 9.2 | 9.1 |
+| 1998 | 1.361 | 1.546 | 1.484 | 2.4 | 5.4 | 1.3 | 4.9 | 1.1 | 1.5 | 0.9 | 1.0 | 5.0 | 4.5 | 8.9 | 8.3 |
+| 1999 | 1.374 | 1.504 | 1.486 | 1.7 | 5.0 | 0.7 | 4.7 | 1.9 | 2.2 | 1.6 | 1.7 | 5.1 | 4.2 | 9.1 | 7.6 |
+| 2000 | 1.377 | 1.486 | 1.486 | 1.5 | 6.2 | 1.0 | 5.5 | 2.8 | 3.4 | 2.5 | 2.7 | 4.9 | 4.0 | 8.6 | 6.8 |
+| 2001 | 1.370 | 1.572 | 1.549 | 1.4 | 3.9 | 1.7 | 4.2 | 1.7 | 2.8 | 1.8 | 2.5 | 4.9 | 4.7 | 8.0 | 7.2 |
+| 2002 | 1.366 | 1.565 | 1.571 | 1.0 | 1.7 | 1.9 | 2.4 | 1.9 | 1.6 | 2.2 | 2.3 | 5.1 | 5.8 | 8.0 | 7.7 |
+| 2003 | 1.358 | 1.393 | 1.401 | 1.3 | 1.1 | 2.4 | 2.9 | 2.3 | 2.3 | 2.6 | 2.8 | 4.8 | 6.0 | 7.7 | 7.6 |
+| 2004 | 1.347 | 1.272 | 1.302 | 1.7 | 1.3 | 3.1 | 2.3 | 3.0 | 2.7 | 3.4 | 1.9 | 4.5 | 5.5 | 7.2 | 7.1 |
+| 2005 | 1.348 | 1.226 | 1.211 | 2.2 | 3.2 | 3.9 | 2.6 | 3.2 | 3.4 | 3.6 | 2.2 | 4.3 | 5.1 | 6.8 | 6.8 |
 
 **What still goes wrong.** Interest rates. The model's neutral real rate is a constant set for the 2010s–2020s:
 
@@ -99,7 +100,7 @@ Average error over the projected months (model median minus actual, in the varia
 | US 10-year yield | 5.05 | 2.93 | 2.79 | starts from the market |
 | Canada 10-year yield | 5.24 | 2.78 | 2.27 | starts from the market |
 
-With a neutral rate that is too low, the model's central banks keep rates far too low in 1997–2001. Bond yields no longer suffer, because they start from the market level, and USD/CAD no longer depends on the simulated rate gap. Several ways of letting the neutral rate move were tested on all fourteen start dates (section "Many start dates"); none helped across decades.
+With a neutral rate that is too low, the model's central banks keep rates far too low in 1997–2001. Bond yields no longer suffer, because they start from the market level, and USD/CAD no longer depends on the simulated rate gap. Several ways of letting the neutral rate move were tested on all fourteen start dates (section "Many start dates"); only a fading carry-forward of the central bank's stance at the takeover helped, and it mainly helps Canada. The Fed's 1998–2000 rates reflect the late-1990s boom, which the model does not foresee.
 
 ## Study case 1: 2006–2016: the financial crisis and the oil boom and bust
 
@@ -108,14 +109,14 @@ Average error over the projected months (model median minus actual, in the varia
 | Variable | Events-aware | Blind | No change | Actual inside events-aware 10–90% band |
 |---|---|---|---|---|
 | USD/CAD | 0.038 | 0.094 | 0.112 | 9% |
-| Fed rate (%) | 0.20 | 1.60 | 4.37 | 20% |
-| BoC rate (%) | 0.99 | 1.78 | 2.82 | 58% |
-| US unemployment (%) | 1.39 | 2.77 | 2.83 | 24% |
-| Canada unemployment (%) | 0.41 | 0.94 | 1.02 | 63% |
-| US inflation (%) | 0.87 | 1.16 | 1.34 | 35% |
-| Canada inflation (%) | 0.83 | 0.91 | 0.73 | 29% |
-| US 10-year yield (%) | 0.45 | 0.61 | 1.66 | 51% |
-| Canada 10-year yield (%) | 0.57 | 0.53 | 1.26 | 56% |
+| Fed rate (%) | 0.26 | 1.66 | 4.37 | 12% |
+| BoC rate (%) | 0.94 | 1.68 | 2.82 | 61% |
+| US unemployment (%) | 1.33 | 2.66 | 2.83 | 25% |
+| Canada unemployment (%) | 0.36 | 0.83 | 1.02 | 69% |
+| US inflation (%) | 0.90 | 1.14 | 1.34 | 31% |
+| Canada inflation (%) | 0.81 | 0.87 | 0.73 | 28% |
+| US 10-year yield (%) | 0.44 | 0.58 | 1.66 | 51% |
+| Canada 10-year yield (%) | 0.54 | 0.47 | 1.26 | 58% |
 | WTI oil (US$ per barrel) | given (actual) | 21.3 | 25.5 | – |
 
 ![USD/CAD 2006–2016](backtest/a-fx.svg)
@@ -127,15 +128,15 @@ Average error over the projected months (model median minus actual, in the varia
 
 | Year | USD/CAD blind | events-aware | actual | Fed model | actual | BoC model | actual | US CPI model | actual | CA CPI model | actual | US unemp. model | actual | CA unemp. model | actual |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2007 | 1.120 | 1.098 | 1.074 | 4.1 | 5.0 | 3.2 | 4.3 | 3.0 | 2.9 | 2.4 | 2.1 | 4.5 | 4.6 | 6.6 | 6.2 |
-| 2008 | 1.117 | 1.006 | 1.067 | 2.4 | 1.9 | 2.9 | 3.0 | 3.0 | 3.8 | 3.0 | 2.4 | 4.6 | 5.8 | 6.3 | 6.3 |
-| 2009 | 1.125 | 1.105 | 1.141 | 0.2 | 0.2 | 1.3 | 0.4 | 0.6 | -0.3 | 1.3 | 0.3 | 6.6 | 9.3 | 7.8 | 8.5 |
-| 2010 | 1.127 | 1.066 | 1.030 | 0.1 | 0.2 | 0.3 | 0.6 | 1.4 | 1.6 | 2.0 | 1.8 | 7.0 | 9.6 | 8.2 | 8.2 |
-| 2011 | 1.122 | 1.000 | 0.989 | 0.1 | 0.1 | 0.3 | 1.0 | 1.6 | 3.1 | 2.4 | 2.9 | 6.8 | 8.9 | 7.6 | 7.6 |
-| 2012 | 1.120 | 1.030 | 0.999 | 0.1 | 0.1 | 0.3 | 1.0 | 1.0 | 2.1 | 2.1 | 1.5 | 6.4 | 8.1 | 7.0 | 7.4 |
-| 2013 | 1.114 | 1.050 | 1.030 | 0.1 | 0.1 | 1.8 | 1.0 | 1.2 | 1.5 | 2.2 | 0.9 | 6.0 | 7.4 | 6.6 | 7.2 |
-| 2014 | 1.106 | 1.057 | 1.105 | 0.1 | 0.1 | 2.6 | 1.0 | 0.9 | 1.6 | 2.0 | 1.9 | 5.5 | 6.2 | 6.4 | 7.1 |
-| 2015 | 1.108 | 1.245 | 1.279 | 0.1 | 0.1 | 2.6 | 0.6 | -0.7 | 0.1 | 0.4 | 1.1 | 5.2 | 5.3 | 6.6 | 7.0 |
+| 2007 | 1.120 | 1.098 | 1.074 | 4.2 | 5.0 | 3.4 | 4.3 | 3.0 | 2.9 | 2.4 | 2.1 | 4.5 | 4.6 | 6.6 | 6.2 |
+| 2008 | 1.117 | 1.006 | 1.067 | 2.9 | 1.9 | 3.5 | 3.0 | 3.0 | 3.8 | 3.0 | 2.4 | 4.7 | 5.8 | 6.3 | 6.3 |
+| 2009 | 1.125 | 1.105 | 1.141 | 0.4 | 0.2 | 1.6 | 0.4 | 0.6 | -0.3 | 1.2 | 0.3 | 6.7 | 9.3 | 8.0 | 8.5 |
+| 2010 | 1.127 | 1.066 | 1.030 | 0.1 | 0.2 | 0.3 | 0.6 | 1.3 | 1.6 | 1.9 | 1.8 | 7.1 | 9.6 | 8.4 | 8.2 |
+| 2011 | 1.122 | 1.000 | 0.989 | 0.1 | 0.1 | 0.3 | 1.0 | 1.6 | 3.1 | 2.3 | 2.9 | 6.9 | 8.9 | 7.8 | 7.6 |
+| 2012 | 1.120 | 1.030 | 0.999 | 0.1 | 0.1 | 0.3 | 1.0 | 1.0 | 2.1 | 2.0 | 1.5 | 6.5 | 8.1 | 7.2 | 7.4 |
+| 2013 | 1.114 | 1.050 | 1.030 | 0.1 | 0.1 | 1.3 | 1.0 | 1.1 | 1.5 | 2.1 | 0.9 | 6.1 | 7.4 | 6.8 | 7.2 |
+| 2014 | 1.106 | 1.057 | 1.105 | 0.1 | 0.1 | 2.4 | 1.0 | 0.9 | 1.6 | 2.0 | 1.9 | 5.6 | 6.2 | 6.5 | 7.1 |
+| 2015 | 1.108 | 1.245 | 1.279 | 0.1 | 0.1 | 2.5 | 0.6 | -0.7 | 0.1 | 0.4 | 1.1 | 5.3 | 5.3 | 6.7 | 7.0 |
 
 ## Study case 2: 2016–2026: COVID, the inflation surge and the tariffs
 
@@ -144,14 +145,14 @@ Average error over the projected months (model median minus actual, in the varia
 | Variable | Events-aware | Blind | No change | Actual inside events-aware 10–90% band |
 |---|---|---|---|---|
 | USD/CAD | 0.042 | 0.053 | 0.042 | 16% |
-| Fed rate (%) | 0.68 | 1.54 | 2.16 | 48% |
-| BoC rate (%) | 0.80 | 1.34 | 1.69 | 38% |
-| US unemployment (%) | 0.62 | 0.84 | 1.07 | 39% |
-| Canada unemployment (%) | 0.98 | 1.23 | 1.13 | 18% |
-| US inflation (%) | 0.74 | 1.57 | 1.56 | 28% |
-| Canada inflation (%) | 0.64 | 1.48 | 1.62 | 45% |
-| US 10-year yield (%) | 0.72 | 1.04 | 1.14 | 50% |
-| Canada 10-year yield (%) | 0.57 | 0.80 | 0.97 | 62% |
+| Fed rate (%) | 0.64 | 1.50 | 2.16 | 62% |
+| BoC rate (%) | 0.77 | 1.32 | 1.69 | 43% |
+| US unemployment (%) | 0.64 | 0.81 | 1.07 | 43% |
+| Canada unemployment (%) | 0.96 | 1.20 | 1.13 | 18% |
+| US inflation (%) | 0.72 | 1.53 | 1.56 | 29% |
+| Canada inflation (%) | 0.63 | 1.47 | 1.62 | 47% |
+| US 10-year yield (%) | 0.68 | 0.98 | 1.14 | 55% |
+| Canada 10-year yield (%) | 0.54 | 0.76 | 0.97 | 64% |
 | WTI oil (US$ per barrel) | given (actual) | 22.5 | 19.2 | – |
 
 ![USD/CAD 2016–2026](backtest/b-fx.svg)
@@ -163,16 +164,16 @@ Average error over the projected months (model median minus actual, in the varia
 
 | Year | USD/CAD blind | events-aware | actual | Fed model | actual | BoC model | actual | US CPI model | actual | CA CPI model | actual | US unemp. model | actual | CA unemp. model | actual |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2017 | 1.351 | 1.308 | 1.298 | 1.6 | 1.0 | 1.1 | 0.7 | 2.0 | 2.1 | 1.6 | 1.6 | 4.5 | 4.4 | 6.9 | 6.4 |
-| 2018 | 1.359 | 1.243 | 1.296 | 2.3 | 1.8 | 1.3 | 1.4 | 2.5 | 2.4 | 2.2 | 2.3 | 4.3 | 3.9 | 7.0 | 5.8 |
-| 2019 | 1.371 | 1.301 | 1.327 | 2.4 | 2.2 | 1.3 | 1.7 | 1.9 | 1.8 | 1.7 | 1.9 | 4.2 | 3.7 | 7.1 | 5.7 |
-| 2020 | 1.373 | 1.334 | 1.341 | 0.8 | 0.4 | 0.4 | 0.5 | 0.7 | 1.3 | 0.4 | 0.7 | 5.8 | 8.1 | 9.4 | 9.7 |
-| 2021 | 1.366 | 1.237 | 1.254 | 0.2 | 0.1 | 0.3 | 0.2 | 4.2 | 4.7 | 3.3 | 3.4 | 4.8 | 5.4 | 8.2 | 7.5 |
-| 2022 | 1.361 | 1.292 | 1.302 | 2.6 | 1.7 | 0.7 | 1.9 | 5.9 | 8.0 | 5.0 | 6.8 | 3.7 | 3.7 | 6.6 | 5.3 |
-| 2023 | 1.352 | 1.311 | 1.349 | 3.9 | 5.0 | 2.9 | 4.7 | 3.2 | 4.1 | 2.8 | 3.9 | 3.2 | 3.6 | 5.9 | 5.4 |
-| 2024 | 1.340 | 1.315 | 1.370 | 3.8 | 5.1 | 3.3 | 4.6 | 2.4 | 3.0 | 2.3 | 2.4 | 3.5 | 4.0 | 6.0 | 6.4 |
-| 2025 | 1.341 | 1.320 | 1.398 | 3.4 | 4.2 | 3.5 | 2.7 | 1.8 | 2.7 | 2.0 | – | 3.8 | 4.3 | 5.9 | 6.9 |
-| 2026* | 1.331 | 1.295 | 1.390 | 3.0 | 3.7 | 3.8 | – | 3.0 | – | 3.2 | – | 4.0 | 4.2 | 5.8 | – |
+| 2017 | 1.351 | 1.308 | 1.298 | 1.2 | 1.0 | 0.9 | 0.7 | 2.0 | 2.1 | 1.6 | 1.6 | 4.5 | 4.4 | 6.9 | 6.4 |
+| 2018 | 1.359 | 1.243 | 1.296 | 1.8 | 1.8 | 1.1 | 1.4 | 2.5 | 2.4 | 2.2 | 2.3 | 4.2 | 3.9 | 7.0 | 5.8 |
+| 2019 | 1.371 | 1.301 | 1.327 | 2.2 | 2.2 | 1.3 | 1.7 | 2.0 | 1.8 | 1.7 | 1.9 | 4.1 | 3.7 | 7.1 | 5.7 |
+| 2020 | 1.373 | 1.334 | 1.341 | 0.7 | 0.4 | 0.4 | 0.5 | 0.8 | 1.3 | 0.5 | 0.7 | 5.6 | 8.1 | 9.4 | 9.7 |
+| 2021 | 1.366 | 1.237 | 1.254 | 0.3 | 0.1 | 0.3 | 0.2 | 4.3 | 4.7 | 3.3 | 3.4 | 4.6 | 5.4 | 8.2 | 7.5 |
+| 2022 | 1.361 | 1.292 | 1.302 | 2.8 | 1.7 | 0.7 | 1.9 | 5.9 | 8.0 | 5.0 | 6.8 | 3.5 | 3.7 | 6.5 | 5.3 |
+| 2023 | 1.352 | 1.311 | 1.349 | 3.9 | 5.0 | 2.9 | 4.7 | 3.2 | 4.1 | 2.9 | 3.9 | 3.1 | 3.6 | 5.9 | 5.4 |
+| 2024 | 1.340 | 1.315 | 1.370 | 3.8 | 5.1 | 3.3 | 4.6 | 2.4 | 3.0 | 2.3 | 2.4 | 3.4 | 4.0 | 5.9 | 6.4 |
+| 2025 | 1.341 | 1.320 | 1.398 | 3.4 | 4.2 | 3.6 | 2.7 | 1.9 | 2.7 | 2.0 | – | 3.8 | 4.3 | 5.9 | 6.9 |
+| 2026* | 1.331 | 1.295 | 1.390 | 3.1 | 3.7 | 3.8 | – | 3.0 | – | 3.2 | – | 3.9 | 4.2 | 5.8 | – |
 
 _* partial year. Canadian CPI on FRED ends in 2025-03._
 
@@ -195,58 +196,58 @@ The model takes over every other January from 1997 to 2023 and runs for five yea
 | Variable | Events-aware | Blind | No change | Events-aware with the real-time HLW neutral rate |
 |---|---|---|---|---|
 | USD/CAD | 0.058 | 0.158 | 0.152 | 0.058 |
-| Fed rate (%) | 1.69 | 1.96 | 2.13 | 1.73 |
-| BoC rate (%) | 1.54 | 1.84 | 1.54 | 2.35 |
-| US 10-year yield (%) | 0.72 | 0.69 | 0.65 | 0.71 |
-| Canada 10-year yield (%) | 0.89 | 0.79 | 0.61 | 0.94 |
-| US unemployment (%) | 0.62 | 0.78 | 1.08 | 0.67 |
-| Canada unemployment (%) | 0.44 | 0.72 | 0.95 | 0.45 |
-| US inflation (%) | 0.55 | 0.96 | 1.01 | 0.54 |
-| Canada inflation (%) | 0.85 | 0.71 | 1.14 | 0.88 |
+| Fed rate (%) | 1.65 | 1.93 | 2.13 | 1.64 |
+| BoC rate (%) | 1.30 | 1.71 | 1.54 | 2.12 |
+| US 10-year yield (%) | 0.68 | 0.66 | 0.65 | 0.62 |
+| Canada 10-year yield (%) | 0.82 | 0.72 | 0.61 | 0.84 |
+| US unemployment (%) | 0.62 | 0.78 | 1.08 | 0.76 |
+| Canada unemployment (%) | 0.49 | 0.75 | 0.95 | 0.53 |
+| US inflation (%) | 0.55 | 0.97 | 1.01 | 0.55 |
+| Canada inflation (%) | 0.86 | 0.72 | 1.14 | 0.92 |
 
 **Starts 2007–2015**
 
 | Variable | Events-aware | Blind | No change | Events-aware with the real-time HLW neutral rate |
 |---|---|---|---|---|
 | USD/CAD | 0.061 | 0.139 | 0.153 | 0.061 |
-| Fed rate (%) | 0.21 | 0.42 | 1.02 | 0.37 |
-| BoC rate (%) | 0.65 | 0.95 | 0.82 | 1.66 |
-| US 10-year yield (%) | 0.61 | 0.57 | 0.73 | 0.58 |
-| Canada 10-year yield (%) | 0.64 | 0.64 | 0.61 | 0.66 |
-| US unemployment (%) | 1.08 | 1.61 | 2.05 | 1.25 |
-| Canada unemployment (%) | 0.58 | 0.70 | 0.68 | 0.58 |
+| Fed rate (%) | 0.22 | 0.47 | 1.02 | 0.38 |
+| BoC rate (%) | 0.63 | 0.95 | 0.82 | 1.51 |
+| US 10-year yield (%) | 0.60 | 0.56 | 0.73 | 0.58 |
+| Canada 10-year yield (%) | 0.62 | 0.63 | 0.61 | 0.65 |
+| US unemployment (%) | 1.08 | 1.59 | 2.05 | 1.25 |
+| Canada unemployment (%) | 0.61 | 0.66 | 0.68 | 0.59 |
 | US inflation (%) | 0.77 | 0.98 | 1.19 | 0.74 |
-| Canada inflation (%) | 0.74 | 0.80 | 0.73 | 0.74 |
+| Canada inflation (%) | 0.74 | 0.79 | 0.73 | 0.73 |
 
 **Starts 2017–2023**
 
 | Variable | Events-aware | Blind | No change | Events-aware with the real-time HLW neutral rate |
 |---|---|---|---|---|
 | USD/CAD | 0.033 | 0.049 | 0.043 | 0.033 |
-| Fed rate (%) | 1.04 | 1.67 | 1.59 | 0.88 |
-| BoC rate (%) | 0.84 | 1.32 | 1.43 | 1.53 |
-| US 10-year yield (%) | 1.11 | 1.31 | 1.24 | 1.05 |
-| Canada 10-year yield (%) | 0.93 | 1.03 | 0.97 | 0.88 |
-| US unemployment (%) | 0.62 | 0.94 | 1.44 | 0.61 |
-| Canada unemployment (%) | 0.79 | 1.10 | 1.68 | 0.78 |
-| US inflation (%) | 0.93 | 1.79 | 2.42 | 0.91 |
-| Canada inflation (%) | 0.80 | 1.69 | 2.37 | 0.78 |
+| Fed rate (%) | 1.08 | 1.71 | 1.59 | 0.92 |
+| BoC rate (%) | 0.74 | 1.22 | 1.43 | 1.10 |
+| US 10-year yield (%) | 1.14 | 1.33 | 1.24 | 1.07 |
+| Canada 10-year yield (%) | 0.92 | 1.01 | 0.97 | 0.84 |
+| US unemployment (%) | 0.58 | 0.90 | 1.44 | 0.58 |
+| Canada unemployment (%) | 0.83 | 1.14 | 1.68 | 0.81 |
+| US inflation (%) | 0.91 | 1.79 | 2.42 | 0.89 |
+| Canada inflation (%) | 0.81 | 1.69 | 2.37 | 0.78 |
 
 **All 14 starts**
 
 | Variable | Events-aware | Blind | No change | Events-aware with the real-time HLW neutral rate |
 |---|---|---|---|---|
 | USD/CAD | 0.052 | 0.120 | 0.121 | 0.052 |
-| Fed rate (%) | 0.98 | 1.33 | 1.58 | 1.00 |
-| BoC rate (%) | 1.02 | 1.37 | 1.25 | 1.87 |
-| US 10-year yield (%) | 0.79 | 0.82 | 0.85 | 0.76 |
-| Canada 10-year yield (%) | 0.81 | 0.80 | 0.71 | 0.83 |
-| US unemployment (%) | 0.78 | 1.12 | 1.53 | 0.86 |
-| Canada unemployment (%) | 0.59 | 0.82 | 1.06 | 0.59 |
-| US inflation (%) | 0.74 | 1.20 | 1.48 | 0.72 |
-| Canada inflation (%) | 0.80 | 1.02 | 1.34 | 0.80 |
+| Fed rate (%) | 0.98 | 1.34 | 1.58 | 0.98 |
+| BoC rate (%) | 0.90 | 1.30 | 1.25 | 1.61 |
+| US 10-year yield (%) | 0.78 | 0.82 | 0.85 | 0.73 |
+| Canada 10-year yield (%) | 0.78 | 0.77 | 0.71 | 0.77 |
+| US unemployment (%) | 0.77 | 1.10 | 1.53 | 0.88 |
+| Canada unemployment (%) | 0.63 | 0.83 | 1.06 | 0.63 |
+| US inflation (%) | 0.73 | 1.21 | 1.48 | 0.71 |
+| Canada inflation (%) | 0.80 | 1.02 | 1.34 | 0.81 |
 
-The last column replaces the model's fixed neutral real rates with the Holston–Laubach–Williams estimates available at each start (one-sided, from the New York Fed's real-time file, `eval/hlw-rstar.json`; e.g. US 2.7% and Canada 2.2% for a 1997 start, 0.5% and 1.3% for 2017). It helps the Fed rate in some years but makes the Bank of Canada rate much worse, because the estimated Canadian neutral rate stays at 1.2–2.5% while the Bank of Canada ran real rates near zero for most of 2002–2021. Other variants tried on the same runs and rejected: a neutral rate tied to the 10-year yield at the start (it fits the whole sample but fails when any decade is held out), the same with a fading effect, a neutral rate that follows the model's own trend growth, and carrying forward the central bank's departure from its usual rule at the start.
+The last column replaces the model's fixed neutral real rates with the Holston–Laubach–Williams estimates available at each start (one-sided, from the New York Fed's real-time file, `eval/hlw-rstar.json`; e.g. US 2.7% and Canada 2.2% for a 1997 start, 0.5% and 1.3% for 2017). It helps the Fed rate in some years but makes the Bank of Canada rate much worse, because the estimated Canadian neutral rate stays at 1.2–2.5% while the Bank of Canada ran real rates near zero for most of 2002–2021. Other variants tried on the same runs and rejected: a neutral rate tied to the 10-year yield at the start (it fits the whole sample but fails when any decade is held out), the same with a fading effect, and a neutral rate that follows the model's own trend growth. Carrying forward half of the central bank's departure from the rule at the start, fading over three years, did help and is now in the model (see the table of changes).
 
 ## The USD/CAD equation on its own
 

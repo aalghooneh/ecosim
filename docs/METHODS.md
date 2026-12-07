@@ -317,6 +317,8 @@ $$
 i^{tgt} = r^{\ast} + \pi^{core} + 0.5\,(\pi^{core}-\pi^{\ast}) + 0.5\,x
 $$
 
+Half of the rule's miss at the takeover, $e_0 = i_0 - i^{tgt}_0$, is added and fades out (an intercept correction: it carries how the central bank saw the neutral rate at the time): $i^{tgt} \mathrel{+}= 0.5\,e_0\,e^{-(t-t_0)/3}$.
+
 With probability 0.67 per month (about 8 meetings a year), the bank moves by $d = i^{tgt} - i$:
 
 - **Raise:** +75 bp if $d > 2.5$, +50 bp if $d > 1.5$, +25 bp if $d > 0.35$.

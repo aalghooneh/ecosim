@@ -516,7 +516,13 @@
         mc.u = clamp(pv.u + (uTarget > pv.u ? 0.3 : 0.12) * (uTarget - pv.u) + 0.04 * rng.n() + 0.88 * dU('unemployment'), 2.5, 35);
         // Taylor rule, discrete 25bp moves at ~8 meetings/year
         const coreInfl = mc.infl - tariffPass - this.supInf[c]; // central banks look through one-time tariff and supply effects
-        const target = rN + coreInfl + 0.5 * (coreInfl - p.piStar) + 0.5 * gap;
+        let target = rN + coreInfl + 0.5 * (coreInfl - p.piStar) + 0.5 * gap;
+        // Intercept correction (Clements and Hendry, 1998): the gap between the actual policy rate and this rule
+        // at the takeover shows how the central bank then saw the neutral rate. Half of it is carried forward,
+        // fading with a 3-year time constant (see docs/BACKTEST.md and docs/ECONOMETRICS.md, section 8).
+        if (!this.icorr) this.icorr = {};
+        if (this.icorr[c] === undefined) this.icorr[c] = pv.policy - target;
+        target += 0.5 * this.icorr[c] * Math.exp(-(t - D.TP) / 3);
         if (rng.u() < 0.67) {
           const d = target - pv.policy;
           let move = 0;
