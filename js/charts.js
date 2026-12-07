@@ -1,4 +1,5 @@
-/* Minimal canvas line chart with fixed 2021–2031 x-axis, projection shading, dual axes and hover tooltips. */
+/* Minimal canvas line chart: x-axis set by the simulated period, projection shading, dual axes, an optional
+ * 'actual data' overlay (thick faded lines) and hover tooltips. */
 (function (global) {
   function niceTicks(min, max, n) {
     if (!isFinite(min) || !isFinite(max)) return { lo: 0, hi: 1, step: 0.25 };
@@ -35,8 +36,19 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.draw();
     }
-    set(xs, ys, baseYs) {
-      this.data = { xs, ys, baseYs: baseYs || null };
+    // change the x-range and the start of the projection shading
+    setRange(x0, x1, projFrom) { Object.assign(this.o, { x0, x1, projFrom }); this.draw(); }
+    // actual: { xs, ys: [array|null per series] } published data to compare with (or null)
+    set(xs, ys, baseYs, actual) {
+      this.data = { xs, ys, baseYs: baseYs || null, actual: actual || null };
+      const lgA = this.el.querySelector('.legend');
+      const hasA = !!(actual && actual.ys.some(Boolean));
+      if (lgA.dataset.actual !== String(hasA)) {
+        lgA.dataset.actual = String(hasA);
+        const t = lgA.querySelector('.acttag');
+        if (hasA && !t) lgA.insertAdjacentHTML('beforeend', '<span class="acttag" style="color:#cfd6e4">· thick faded = actual data</span>');
+        if (!hasA && t) t.remove();
+      }
       const lg = this.el.querySelector('.legend');
       const has = !!baseYs;
       if (lg.dataset.base !== String(has)) {
@@ -64,7 +76,8 @@
       // y ranges
       const L = [], R = [];
       if (this.data) {
-        [this.data.ys, this.data.baseYs || []].forEach((set) => set.forEach((arr, i) => {
+        [this.data.ys, this.data.baseYs || [], this.data.actual ? this.data.actual.ys : []].forEach((set) => set.forEach((arr, i) => {
+          if (!arr) return;
           const tgt = o.series[i].axis === 'right' ? R : L;
           for (const v of arr) if (isFinite(v)) tgt.push(v);
         }));
@@ -96,7 +109,15 @@
       }
       if (!this.data) return;
       // series
-      const { xs, ys, baseYs } = this.data;
+      const { xs, ys, baseYs, actual } = this.data;
+      if (actual) actual.ys.forEach((arr, i) => {
+        if (!arr) return;
+        const s = o.series[i], Y = s.axis === 'right' ? YR : YL;
+        ctx.strokeStyle = s.color; ctx.globalAlpha = 0.3; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.setLineDash([]);
+        ctx.beginPath(); let st = false;
+        for (let k = 0; k < arr.length; k++) { if (!isFinite(arr[k])) continue; const px = X(actual.xs[k]), py = Y(arr[k]); if (!st) { ctx.moveTo(px, py); st = true; } else ctx.lineTo(px, py); }
+        ctx.stroke(); ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+      });
       if (baseYs) baseYs.forEach((arr, i) => {
         const s = o.series[i];
         const Y = s.axis === 'right' ? YR : YL;
@@ -136,7 +157,8 @@
           const s = o.series[i];
           const f = s.axis === 'right' ? o.rfmt : o.fmt;
           const bv = baseYs && baseYs[i] ? baseYs[i][k] : undefined;
-          if (isFinite(arr[k])) lines.push({ c: s.color, t: `${s.name}: ${f(arr[k], true)}${isFinite(bv) && Math.abs(bv - arr[k]) > 1e-9 ? `  (baseline ${f(bv, true)})` : ''}` });
+          let av; if (actual && actual.ys[i]) { const j = Math.round((xs[k] - actual.xs[0]) * 12); av = actual.ys[i][j]; }
+          if (isFinite(arr[k])) lines.push({ c: s.color, t: `${s.name}: ${f(arr[k], true)}${isFinite(bv) && Math.abs(bv - arr[k]) > 1e-9 ? `  (baseline ${f(bv, true)})` : ''}${isFinite(av) ? `  (actual ${f(av, true)})` : ''}` });
         });
         ctx.font = '11px sans-serif';
         const bw = Math.max(...lines.map((l) => ctx.measureText(typeof l === 'string' ? l : l.t).width)) + 16;

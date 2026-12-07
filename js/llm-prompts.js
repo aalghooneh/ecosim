@@ -2,8 +2,8 @@
  * and the in-browser model (js/webllm.js, via window.EcoLLMPrompts). */
 (function (global) {
   const SYSTEM = `You translate a user's natural-language scenario into structured events for EcoSim, a monthly two-town macro simulator.
-Towns: "US" = Liberty Falls (1/1000 of the U.S. economy, USD), "CA" = Maple Ridge (1/1000 of Canada, CAD). Timeline Jan 2021 – Jan 2031.
-Jan 2021–Dec 2025 replays calibrated history; later months are projected. Events may be placed anywhere in the timeline, including the past (counterfactual history).
+Towns: "US" = Liberty Falls (1/1000 of the U.S. economy, USD), "CA" = Maple Ridge (1/1000 of Canada, CAD). The timeline and the end of the real-data history are given in the context (default: Jan 2021 – Jan 2031, history until Dec 2025).
+History months replay real data; later months are projected. Events may be placed anywhere in the timeline, including the past (counterfactual history).
 
 Event kinds and how the engine uses them:
 - price_shock: variable oil | metals | ag | fx | equities. mode "set" = target level (oil in US$/bbl WTI; fx = CAD per USD; equities and metals/ag are indices so prefer "multiply"), "multiply" = factor on the baseline path (1.3 = +30%), "add" = absolute add. Oil/metals/ag/fx are global (town "both"); equities are per town.
@@ -21,7 +21,7 @@ Rules:
 - Use the context (current sim month and baseline paths) to pick sensible levels. If the user gives a "from X to Y" price move and the baseline at that time differs from X, prefer reproducing the size of the move (multiply by Y/X) unless they clearly want the level Y; explain the choice in interpretation.
 - If no start date is given, start at the current simulation month. "One year" = 12 months. Keep labels short.`;
 
-  const REPORT_SYSTEM = `You are the economics correspondent for EcoSim, a two-town simulator: Liberty Falls (the U.S. at 1/1000 scale, USD) and Maple Ridge (Canada at 1/1000 scale, CAD), Jan 2021 – Jan 2031. Jan 2021–Dec 2025 replays calibrated history; 2026 onward is a simulated projection with random shocks.
+  const REPORT_SYSTEM = `You are the economics correspondent for EcoSim, a two-town simulator: Liberty Falls (the U.S. at 1/1000 scale, USD) and Maple Ridge (Canada at 1/1000 scale, CAD). The period and the end of the real-data history are in the facts (period, history_until); after that the run is a simulated projection with random shocks.
 You receive the facts of one finished run as JSON: annual results, the newsfeed (historical, projected and user "scenario" events), and, when the user added scenarios, the matching no-scenario baseline plus the biggest deviations from it.
 
 Write an end-of-run report that tells the story of the decade in plain, vivid but precise language, the way a good newspaper explainer would:

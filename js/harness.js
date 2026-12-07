@@ -69,7 +69,7 @@
     const dateRe = /\b(?:(early|mid|late|end of|start of|beginning of)[- ]?)?(?:(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+)?((?:19|20)\d\d)(?:-(\d{1,2}))?\b/g;
     let mm;
     while ((mm = dateRe.exec(t))) {
-      const y = +mm[3]; if (y < 2020 || y > 2031) continue;
+      const y = +mm[3]; if (y < 2015 || y > 2031) continue;
       let mo = 1;
       if (mm[4]) mo = +mm[4];
       else if (mm[2]) mo = MONTHS[mm[2]];
@@ -264,11 +264,23 @@ First write brief thinking, then a short title, then the events. "about" restate
       tariff_sectors: [], reemploy_pct: 50, jobs_pct: 0, tariff_rate: 0, tariff_coverage_pct: 0, imposer: 'none', node: null };
   }
   function monthsBetween(a, b) { return (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7)); }
-  function validDate(s) { return /^20[23]\d-(0[1-9]|1[0-2])$/.test(s || '') && s >= '2021-01' && s <= '2030-12'; }
+  // dates must fall inside the simulated period (default Jan 2021 – Dec 2030)
+  let PERIOD = { first: '2021-01', last: '2030-12' };
+  function validDate(s) { return /^20[123]\d-(0[1-9]|1[0-2])$/.test(s || '') && s >= PERIOD.first && s <= PERIOD.last; }
   function fmtNum(v) { return Math.abs(v) >= 100 ? Math.round(v).toString() : (+v.toFixed(2)).toString(); }
 
   // ---------------------------------------------------------------- the harness
-  function createHarness({ llm, Sim, D, prompts, planSchema, examples, log }) {
+  function createHarness({ llm, Sim, D, prompts, planSchema, examples, log, setPeriod }) {
+    // Use the caller's simulated period for parsing and dry runs. On the server the engine is shared between requests,
+    // so the period is re-applied right before every (synchronous) simulation.
+    function usePeriod(ctx) {
+      const p = ctx && ctx.period;
+      if (setPeriod) {
+        const want = p || { start: 2021, takeover: 2026, end: 2031 }; // callers without a period get the default
+        if (want.start !== D.T0 || want.takeover !== D.TP || want.end !== D.END) setPeriod(want);
+      }
+      PERIOD = { first: `${D.T0}-01`, last: `${(D.END || D.T0 + D.MONTHS / 12) - 1}-12` };
+    }
     const EX = (examples || (global.EcoHarnessExamples || [])).map((e) => {
       const A = analyze(e.text, { current_start: '2026-01' });
       return { ...e, _f: features(A), _w: words(e.text) };
@@ -277,8 +289,10 @@ First write brief thinking, then a short title, then the events. "about" restate
 
     // baseline values at a month (for "from X to Y" and for reasonableness checks)
     const baseCache = {};
+    let curCtx = null;
     function baselineAt(seed, start) {
-      const key = seed + '|' + start;
+      usePeriod(curCtx);
+      const key = `${seed}|${start}|${D.T0}|${D.TP}|${D.END}`;
       if (baseCache[key]) return baseCache[key];
       const s = new Sim(seed || 2021, []);
       const m = (+start.slice(0, 4) - D.T0) * 12 + (+start.slice(5, 7) - 1);
@@ -347,7 +361,7 @@ First write brief thinking, then a short title, then the events. "about" restate
     async function fill(item, A, ctx, T, complaint) {
       const kind = item.kind;
       const exs = retrieve(A, 3, kind).map((e) => e.items.filter((i) => i.kind === kind).map((i) => `Event: ${i.kind}/${i.target}/${i.town}: ${i.about}\nAnswer: ${JSON.stringify(i.fill)}`)).flat().slice(0, 3);
-      const base = baselineAt(ctx.seed, validDate(A.start) ? A.start : ctx.current_start || '2026-01');
+      const base = baselineAt(ctx.seed, validDate(A.start) ? A.start : ctx.current_start || PERIOD.first);
       const normal = kind === 'price_shock' ? `Normal path near the start: oil $${base.oil.toFixed(0)}/bbl, USD/CAD ${base.fx.toFixed(3)}. ` : kind === 'macro_shock' && item.target === 'policy_rate' ? `Current policy rates: Fed ${base.fed.toFixed(2)}%, BoC ${base.boc.toFixed(2)}%. ` : '';
       const user = `Examples:\n${exs.join('\n\n')}\n\nReading of the text (by a parser): ${hintLine(A, ctx)}\n${normal}\n### Full text\n${A.text}\n\n### Event to fill\n${kind}/${item.target}/${item.town}: ${item.about}${complaint ? `\n\n### Your previous answer was rejected\n${complaint}\nFix these problems.` : ''}`;
       const out = await llm.json({ system: FILL_GUIDE[kind] + '\n' + DATES_GUIDE + '\nWrite brief thinking first, then the fields.', user, schema: fillSchema(kind), temperature: 0.1, maxTokens: 600 });
@@ -358,7 +372,7 @@ First write brief thinking, then a short title, then the events. "about" restate
     function assemble(item, f, ctx) {
       const e = blank();
       e.kind = item.kind; e.town = item.town;
-      e.start = validDate(f.start) ? f.start : ctx.current_start || '2026-01';
+      e.start = validDate(f.start) ? f.start : ctx.current_start || PERIOD.first;
       e.months = Math.max(0, Math.round(num(f.months)));
       e.ramp = Math.max(1, Math.round(num(f.ramp, 1)));
       if (item.kind === 'price_shock' || item.kind === 'macro_shock') { e.variable = item.target; e.mode = f.mode || 'add'; e.value = num(f.value); }
@@ -466,9 +480,9 @@ First write brief thinking, then a short title, then the events. "about" restate
       const issues = new Map(); // event index -> [messages]
       const add = (i, msg) => { if (!issues.has(i)) issues.set(i, []); issues.get(i).push(msg); };
       events.forEach((e, i) => {
-        if (!validDate(e.start)) add(i, `start "${e.start}" must be YYYY-MM between 2021-01 and 2030-12`);
+        if (!validDate(e.start)) add(i, `start "${e.start}" must be YYYY-MM between ${PERIOD.first} and ${PERIOD.last}`);
         if (e.kind === 'price_shock') {
-          const b = baselineAt(ctx.seed, validDate(e.start) ? e.start : '2026-01');
+          const b = baselineAt(ctx.seed, validDate(e.start) ? e.start : (ctx.current_start || PERIOD.first));
           if (e.variable === 'oil' && e.mode === 'set' && (e.value < 10 || e.value > 250)) add(i, `oil set to $${e.value} is not a plausible price`);
           if (e.mode === 'multiply' && (e.value <= 0.1 || e.value > 5)) add(i, `multiply factor ${e.value} is implausible (1.3 = +30%)`);
           if (e.variable === 'fx' && e.mode === 'set' && (e.value < 0.9 || e.value > 2.2)) add(i, `USD/CAD ${e.value} is implausible (normal ≈ ${b.fx.toFixed(2)})`);
@@ -510,6 +524,7 @@ First write brief thinking, then a short title, then the events. "about" restate
 
     function runWith(evts, seed) { const s = new Sim(seed || 2021, evts); while (!s.done) s.stepMonth(); return s; }
     function dryRun(events, ctx) {
+      usePeriod(ctx);
       const seed = ctx.seed || 2021;
       const b = runWith([], seed);
       const peak = (s) => {
@@ -548,7 +563,7 @@ First write brief thinking, then a short title, then the events. "about" restate
         if (e.kind === 'sector_shock') { e.jobs_pct = clamp(e.jobs_pct, -95, 50); e.value = clamp(e.value, -60, 60); e.reemploy_pct = clamp(e.reemploy_pct, 0, 100); }
         if (e.kind === 'tariff') e.tariff_rate = clamp(e.tariff_rate, 1, 200);
         if (e.kind === 'new_node' && e.node) { e.node.gdp_share_pct = clamp(e.node.gdp_share_pct, 0.1, 6); e.node.jobs_share_pct = clamp(e.node.jobs_share_pct, 0, 10); }
-        if (!validDate(e.start)) e.start = '2026-01';
+        if (!validDate(e.start)) e.start = (curCtx && curCtx.current_start) || PERIOD.first;
       }
       return events;
     }
@@ -577,7 +592,8 @@ First write brief thinking, then a short title, then the events. "about" restate
     // ---- the full pipeline
     async function interpret(text, ctx = {}) {
       const T = [];
-      ctx = { seed: 2021, current_start: '2026-01', ...ctx };
+      ctx = { seed: 2021, current_start: `${D.TP || 2026}-01`, ...ctx };
+      curCtx = ctx; usePeriod(ctx);
       const A = analyze(text, ctx);
       trace(T, 'analyze', { start: A.start, months: A.months, cues: A.cues, sectors: A.sectors, towns: A.towns, imposer: A.imposer, numbers: A.numbers.map((n) => n.raw), fromTo: A.fromTo, jobsPct: A.jobsPct, reemploy: A.reemploy });
       const { title, items } = await route(A, ctx, T);
@@ -658,7 +674,7 @@ First write brief thinking, then a short title, then the events. "about" restate
       price_level_10y_pct: r1((T.cpi - 1) * 100), stock_total_return_pct: Math.round(T.eqTR - 100), bond_total_return_pct: Math.round(T.bondTR - 100),
       home_prices_10y_pct: Math.round((T.hpi - 1) * 100), unemployment_end_pct: r1(T.hist.u[m], 2), debt_pct_gdp_end: r1(T.hist.debt[m], 1) });
     const facts = {
-      seed: sim.seed, period: 'Jan 2021 – ' + label(m), history_until: 'Dec 2025',
+      seed: sim.seed, period: label(0) + ' – ' + label(m), history_until: label(D.HIST_MONTHS - 1),
       towns: { US: 'Liberty Falls (U.S. at 1/1000)', CA: 'Maple Ridge (Canada at 1/1000)' },
       decade_totals: { US: end(sim.T.US), CA: end(sim.T.CA) },
       annual: annual(sim), newsfeed: news,
@@ -713,13 +729,15 @@ First write brief thinking, then a short title, then the events. "about" restate
         ...defining.map((e) => `${e.date}${e.type === 'USER_SCENARIO' ? ' (the user\'s scenario)' : ''}: ${e.text}`),
       ] });
     const years = f.annual.map((r) => r.year);
-    const periods = [[2021, 2022, 'The inflation shock'], [2023, 2025, 'Rates peak and tariffs arrive'], [2026, 2027, 'The projection begins'], [2028, 2030, 'The rest of the decade']]
-      .map(([a, b, name]) => [a, Math.min(b, Math.max(...years)), name]).filter(([a, b]) => years.includes(a) && b >= a);
-    for (const [a, b, name] of periods) {
+    // two sections for the history and two for the projection (one each when short)
+    const firstProj = +String(f.history_until).slice(-4) + 1;
+    const halves = (a, b) => (b < a ? [] : b - a < 2 ? [[a, b]] : [[a, a + Math.floor((b - a + 1) / 2) - 1], [a + Math.floor((b - a + 1) / 2), b]]);
+    const periods = [...halves(Math.min(...years), Math.min(firstProj - 1, Math.max(...years))), ...halves(firstProj, Math.max(...years))];
+    for (const [a, b] of periods) {
       const rows = f.annual.filter((r) => r.year >= a && r.year <= b);
       const yr = (d) => +String(d).slice(-4);
       const news = f.newsfeed.filter((e) => yr(e.date) >= a && yr(e.date) <= b).slice(0, 6);
-      S.push({ id: `p${a}`, heading: `${a === b ? a : `${a}–${b}`}: ${a >= 2026 ? 'projection' : 'history'}`, ask: `Write 3-4 sentences on what happened in ${a}–${b} and why. Link the numbers to the news items, quoting dates. Explain one mechanism (e.g. oil → inflation → interest rates).`,
+      S.push({ id: `p${a}`, heading: `${a === b ? a : `${a}–${b}`}: ${a >= firstProj ? 'projection' : 'history'}`, ask: `Write 3-4 sentences on what happened in ${a}–${b} and why. Link the numbers to the news items, quoting dates. Explain one mechanism (e.g. oil → inflation → interest rates).`,
         facts: [
           ...rows.map((r) => `${r.year}: Liberty Falls real growth ${sg(r.US.real_growth_pct)}%, inflation ${r.US.cpi_pct}%, unemployment ${r1(r.US.unemployment_pct, 1)}%, Fed rate ${r.US.policy_rate_pct}%; Maple Ridge real growth ${sg(r.CA.real_growth_pct)}%, inflation ${r.CA.cpi_pct}%, unemployment ${r1(r.CA.unemployment_pct, 1)}%, Bank of Canada rate ${r.CA.policy_rate_pct}%; oil averaged $${r.wti_avg}; USD/CAD ${r.usdcad}.`),
           ...(news.length ? news.map((e) => `News ${e.date}${e.type === 'USER_SCENARIO' ? ' (user scenario)' : ''}: ${e.text}`) : ['No major news in these years.']),

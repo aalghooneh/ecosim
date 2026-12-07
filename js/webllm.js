@@ -62,7 +62,7 @@
   };
 
   function getHarness() {
-    if (!harness) harness = global.EcoHarness.createHarness({ llm, Sim: global.EcoEngine.Sim, D: global.EcoEngine.D, prompts: global.EcoLLMPrompts, examples: global.EcoHarnessExamples });
+    if (!harness) harness = global.EcoHarness.createHarness({ llm, Sim: global.EcoEngine.Sim, D: global.EcoEngine.D, prompts: global.EcoLLMPrompts, examples: global.EcoHarnessExamples, setPeriod: global.EcoEngine.setPeriod });
     return harness;
   }
 

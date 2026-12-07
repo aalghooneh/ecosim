@@ -15,6 +15,8 @@ Without either, the app falls back to a built-in rule-based parser and a templat
 
 **How it works:** see [docs/METHODS.md](docs/METHODS.md) for the model equations, calibration, scenario mechanics and how the AI is used in the loop.
 
+**Backtests:** pick **From / model from / to** in the controls (or open e.g. [`?start=2016&takeover=2017&end=2027`](https://aalghooneh.github.io/ecosim/?start=2016&takeover=2017&end=2027)) to start the model in the past and compare it with what actually happened; the charts show the actual data (FRED) as thick faded lines. [docs/BACKTEST.md](docs/BACKTEST.md) has the full 2016–2026 test, focused on the USD/CAD exchange rate (`node eval/backtest.mjs`).
+
 ## Run locally
 
 ```sh

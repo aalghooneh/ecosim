@@ -35,6 +35,8 @@ jobs:
         run: node scripts/headless.js 2021 > /dev/null
       - name: AI harness runs end to end without a model
         run: node eval/test-harness-offline.mjs
+      - name: Backtest from 2016 runs (small ensemble)
+        run: node eval/backtest.mjs --seeds 10 > /dev/null
 
   deploy:
     needs: check

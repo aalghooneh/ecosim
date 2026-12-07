@@ -1,6 +1,11 @@
 /* EcoSim v1 — UI controller */
 (function () {
-  const { Sim, label, D } = window.EcoEngine;
+  const { Sim, label, D, setPeriod, PERIOD_LIMITS } = window.EcoEngine;
+  const ACT = window.ECO_ACTUALS;
+  // the simulated period and seed can come from the URL, so a run can be shared: ?start=2016&takeover=2017&end=2027&seed=7
+  const QS = new URLSearchParams(location.search);
+  try { setPeriod({ start: +QS.get('start') || undefined, takeover: +QS.get('takeover') || undefined, end: +QS.get('end') || undefined }); } catch { setPeriod(); }
+  if (QS.get('seed')) document.getElementById('seed').value = QS.get('seed');
   const MS_PER_MONTH = 500; // 1× speed → 10 years in 60 seconds
   const COL = { US: '#4f8cff', CA: '#ff5a5f', US2: '#9cc0ff', CA2: '#ffa3a6', gold: '#f5c04a', green: '#2fd17c' };
   const $ = (id) => document.getElementById(id);
@@ -25,8 +30,35 @@
   const num = (v, d = 0) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
   const cls = (v, invert) => (v === 0 ? '' : (v > 0) !== !!invert ? 'up' : 'down');
 
-  // ---------- timeline labels ----------
-  $('tlLabels').innerHTML = Array.from({ length: 11 }, (_, i) => `<span style="left:${i * 10}%">${2021 + i}</span>`).join('');
+  // ---------- timeline ----------
+  function drawTimeline() {
+    const yrs = D.END - D.T0, step = yrs > 12 ? 2 : 1;
+    $('tlLabels').innerHTML = Array.from({ length: yrs + 1 }, (_, i) => i).filter((i) => i % step === 0 || i === yrs)
+      .map((i) => `<span style="left:${i / yrs * 100}%">${D.T0 + i}</span>`).join('');
+    const h = D.HIST_MONTHS / D.MONTHS * 100;
+    $('tlHist').style.width = h + '%'; $('tlMarker').style.left = h + '%';
+    $('subtitle').textContent = `Two-town economy · U.S. vs Canada · ${D.T0} → ${D.END}${D.TP < 2026 ? ` · model takes over in ${D.TP}` : ''}`;
+  }
+  drawTimeline();
+
+  // ---------- published data to compare with after the takeover (js/actuals.js) ----------
+  const ymOfT = (t) => { const k = Math.round(t * 12); return `${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`; };
+  const gdpYoY = {}; // quarterly real GDP, % change from a year earlier, placed at the middle month of each quarter
+  if (ACT) for (const [c, q] of [['us', ACT.quarterly.us_gdp], ['ca', ACT.quarterly.ca_gdp]]) {
+    let lvl = 100; const lv = q.values.map((g) => (lvl *= (1 + g / 100) ** 0.25)); const [y0, m0] = q.start.split('-').map(Number);
+    lv.forEach((v, i) => { if (i >= 4) { const k = y0 * 12 + m0 - 1 + i * 3 + 1; gdpYoY[`${c}|${Math.floor(k / 12)}-${String(k % 12 + 1).padStart(2, '0')}`] = (v / lv[i - 4] - 1) * 100; } });
+  }
+  const actualAt = (name, ym) => (name.endsWith('_gdp') ? gdpYoY[`${name.slice(0, 2)}|${ym}`] : ACT.at(name, ym));
+  let actualCache = null;
+  function actualFor(names) {
+    if (!ACT || !names) return null;
+    const key = `${D.T0}|${D.TP}|${D.END}|${names.join(',')}`;
+    actualCache = actualCache && actualCache.period === `${D.T0}|${D.TP}|${D.END}` ? actualCache : { period: `${D.T0}|${D.TP}|${D.END}` };
+    if (actualCache[key] !== undefined) return actualCache[key];
+    const xs = []; for (let k = 0; k <= (D.END - D.TP) * 12; k++) xs.push(D.TP + k / 12);
+    const ys = names.map((n) => (n ? xs.map((t) => actualAt(n, ymOfT(t))) : null)).map((a) => (a && a.some(Number.isFinite) ? a : null));
+    return (actualCache[key] = ys.some(Boolean) ? { xs, ys } : null);
+  }
 
   // ---------- charts ----------
   const S = (name, color, extra) => Object.assign({ name, color }, extra || {});
@@ -35,19 +67,19 @@
     { title: 'Nominal GDP · annualized (US$)', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v, h) => money(v, '$', h ? 2 : 1),
       get: (U, C) => [U.Nusd, C.Nusd] },
     { title: 'Real GDP growth · year over year', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v) => pct(v, 1), zero: true,
-      get: (U, C) => [U.realYoY, C.realYoY] },
+      get: (U, C) => [U.realYoY, C.realYoY], act: ['us_gdp', 'ca_gdp'] },
     { title: 'GDP per capita (US$)', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v) => money(v, '$', 1),
       get: (U, C) => [U.gdpPcUsd, C.gdpPcUsd] },
     { title: 'Inflation & central bank rates', series: [S('US CPI', COL.US), S('CA CPI', COL.CA), S('Fed rate', COL.US2, { dash: 1, width: 1.6 }), S('BoC rate', COL.CA2, { dash: 1, width: 1.6 })],
-      fmt: (v) => pct(v, 1), zero: true, get: (U, C) => [U.infl, C.infl, U.policy, C.policy] },
+      fmt: (v) => pct(v, 1), zero: true, get: (U, C) => [U.infl, C.infl, U.policy, C.policy], act: ['us_cpi', 'ca_cpi', 'fed', 'boc'] },
     { title: 'Unemployment rate', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v) => pct(v, 1),
-      get: (U, C) => [U.u, C.u] },
-    { title: 'Stocks & bonds · total return (Jan 2021 = 100, local)', series: [S('S&P 500', COL.US), S('S&P/TSX', COL.CA), S('US Treasuries', COL.US2, { dash: 1, width: 1.6 }), S('Canada bonds', COL.CA2, { dash: 1, width: 1.6 })],
+      get: (U, C) => [U.u, C.u], act: ['us_u', 'ca_u'] },
+    { title: 'Stocks & bonds · total return (start = 100, local)', series: [S('S&P 500', COL.US), S('S&P/TSX', COL.CA), S('US Treasuries', COL.US2, { dash: 1, width: 1.6 }), S('Canada bonds', COL.CA2, { dash: 1, width: 1.6 })],
       fmt: (v) => v.toFixed(0), get: (U, C) => [U.eqTR, C.eqTR, U.bondTR, C.bondTR] },
     { title: 'Bond yields & mortgage rates', series: [S('US 10Y', COL.US), S('CA 10Y', COL.CA), S('US 30Y mortgage', COL.US2, { dash: 1, width: 1.6 }), S('CA 5Y mortgage', COL.CA2, { dash: 1, width: 1.6 })],
-      fmt: (v) => pct(v, 1), get: (U, C) => [U.y10, C.y10, U.mort, C.mort] },
+      fmt: (v) => pct(v, 1), get: (U, C) => [U.y10, C.y10, U.mort, C.mort], act: ['us_y10', 'ca_y10', 'us_mort', null] },
     { title: 'Oil (US$/bbl) & USD/CAD (right axis)', series: [S('WTI', COL.gold), S('WCS', '#c98a2b', { dash: 1 }), S('USD/CAD', COL.green, { axis: 'right', width: 1.6 })],
-      fmt: (v) => '$' + v.toFixed(0), rfmt: (v) => v.toFixed(2), get: (U, C, G) => [G.wti, G.wcs, G.fx] },
+      fmt: (v) => '$' + v.toFixed(0), rfmt: (v) => v.toFixed(2), get: (U, C, G) => [G.wti, G.wcs, G.fx], act: ['wti', null, 'fx'] },
     { title: 'Town tax revenue · annualized (US$)', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v, h) => money(v, '$', h ? 2 : 1),
       get: (U, C) => [U.revUsd, C.revUsd] },
     { title: 'Budget balance (% GDP) & debt (% GDP, right)', series: [S('US balance', COL.US), S('CA balance', COL.CA), S('US debt', COL.US2, { dash: 1, axis: 'right', width: 1.6 }), S('CA debt', COL.CA2, { dash: 1, axis: 'right', width: 1.6 })],
@@ -57,7 +89,7 @@
     { title: 'Household net worth per resident (US$)', series: [S('Liberty Falls', COL.US), S('Maple Ridge', COL.CA)], fmt: (v) => usd0(v),
       get: (U, C, G) => [U.nwPc, C.nwPc.map((v, i) => v / G.fx[i])] },
   ];
-  const charts = CHARTS.map((c) => new LineChart($('charts'), { ...c, label: (k) => label(k) }));
+  const charts = CHARTS.map((c) => new LineChart($('charts'), { ...c, x0: D.T0, x1: D.END, projFrom: D.TP, label: (k) => label(k) }));
 
   // ---------- sim-town map ----------
   const map = new TownMap($('map'));
@@ -88,8 +120,8 @@
     };
     const us = cells('US'), ca = cells('CA');
     const tr = document.createElement('tr');
-    if (r.year >= 2026) tr.className = 'proj';
-    tr.innerHTML = `<td>${r.year}${r.year >= 2026 ? ' <span class="tag proj">P</span>' : ''}</td>${us.map((x) => `<td>${x}</td>`).join('')}${ca.map((x, i) => `<td class="${i === 0 ? 'sep' : ''}">${x}</td>`).join('')}<td class="sep">$${r.wti.toFixed(0)}</td><td>${r.fx.toFixed(3)}</td>`;
+    if (r.year >= D.TP) tr.className = 'proj';
+    tr.innerHTML = `<td>${r.year}${r.year >= D.TP ? ' <span class="tag proj">P</span>' : ''}</td>${us.map((x) => `<td>${x}</td>`).join('')}${ca.map((x, i) => `<td class="${i === 0 ? 'sep' : ''}">${x}</td>`).join('')}<td class="sep">$${r.wti.toFixed(0)}</td><td>${r.fx.toFixed(3)}</td>`;
     $('annual').querySelector('tbody').appendChild(tr);
   }
 
@@ -102,8 +134,8 @@
   function delta(id, now, start, mode, invert) {
     const el = $(id + '-d'); if (!el) return;
     let txt, v;
-    if (mode === 'pp') { v = now - start; txt = spp(v) + ' since 2021'; }
-    else { v = (now / start - 1) * 100; txt = spct(v) + ' since 2021'; }
+    if (mode === 'pp') { v = now - start; txt = spp(v) + ' since ' + D.T0; }
+    else { v = (now / start - 1) * 100; txt = spct(v) + ' since ' + D.T0; }
     el.textContent = txt; el.className = 'd ' + cls(Math.abs(v) < 1e-9 ? 0 : v, invert);
   }
 
@@ -112,7 +144,7 @@
     const xs = U.N.map((_, i) => D.T0 + i / 12);
     const hasSc = scenarios.length > 0;
     const B = hasSc ? [base.T.US.hist, base.T.CA.hist, base.G.hist] : null;
-    charts.forEach((ch, i) => ch.set(xs, CHARTS[i].get(U, C, G), hasSc ? CHARTS[i].get(...B) : null));
+    charts.forEach((ch, i) => ch.set(xs, CHARTS[i].get(U, C, G), hasSc ? CHARTS[i].get(...B) : null, actualFor(CHARTS[i].act)));
   }
 
   function renderSectors(c) {
@@ -244,10 +276,11 @@
     const m = sim.m;
     setText('date', label(m));
     const ph = $('phase');
-    if (sim.done) { ph.textContent = '✓ 10 years simulated · Jan 2021 → Jan 2031'; ph.className = 'phase done'; }
+    if (sim.done) { ph.textContent = `✓ ${D.END - D.T0} years simulated · ${label(0)} → ${label(D.MONTHS)}`; ph.className = 'phase done'; }
     else if (!running && m === 0) { ph.textContent = 'Ready · press Start'; ph.className = 'phase hist'; }
     else if (m < D.HIST_MONTHS) { ph.textContent = 'Historical calibration · real data'; ph.className = 'phase hist'; }
-    else { ph.textContent = `Projection · scenario #${sim.seed}`; ph.className = 'phase proj'; }
+    else { ph.textContent = `${D.TP < 2026 ? 'Backtest projection' : 'Projection'} · scenario #${sim.seed}`; ph.className = 'phase proj'; }
+    renderBacktestNote();
     $('tlFill').style.width = (m / D.MONTHS * 100) + '%';
     renderCharts();
     renderSectors('US'); renderSectors('CA'); renderRevenue(); renderWealth(); renderStocks(); renderNews(); renderMap(); renderImpact();
@@ -255,29 +288,45 @@
     if (sim.done && !summaryShown) { summaryShown = true; setTimeout(showSummary, 400); }
   }
 
+  // ---------- model vs actual, after the takeover ----------
+  function renderBacktestNote() {
+    const el = $('btNote');
+    const fx = actualFor(['fx']);
+    if (!fx) { el.hidden = true; return; }
+    const H = D.HIST_MONTHS, last = Math.min(sim.m, H + fx.xs.length - 1);
+    let n = 0, err = 0, rw = 0, lastA = -1; const rw0 = sim.G.hist.fx[H - 1];
+    for (let k = H; k <= last; k++) { const a = fx.ys[0][k - H]; if (!Number.isFinite(a)) continue; n++; lastA = k; err += Math.abs(sim.G.hist.fx[k] - a); rw += Math.abs(rw0 - a); }
+    const dataEnd = fx.xs[fx.ys[0].reduce((j, v, i) => (Number.isFinite(v) ? i : j), 0)];
+    const lead = `The model takes over in <b>Jan ${D.TP}</b>. Thick faded lines on the charts show what actually happened (FRED data to ${label(Math.round((dataEnd - D.T0) * 12))}).`;
+    el.innerHTML = n ? `${lead} USD/CAD: model <b>${sim.G.hist.fx[lastA].toFixed(3)}</b> vs actual <b>${fx.ys[0][lastA - H].toFixed(3)}</b> in ${label(lastA)}; average gap <b>${(err / n).toFixed(3)}</b> (keeping the ${label(H - 1)} rate: ${(rw / n).toFixed(3)}).`
+      : `${lead} Press Start or ⏭ to compare.`;
+    el.hidden = false;
+  }
+
   // ---------- summary ----------
   function showSummary() {
     const U = sim.T.US, C = sim.T.CA, G = sim.G.hist, m = sim.m;
     const fxEnd = G.fx[m];
+    const yrsTxt = `${D.END - D.T0} yrs`;
     const realPc = (T, i) => T.hist.real[i] / T.hist.pop[i];
     const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
     const rows = [
-      ['GDP, Jan 2031 (annualized, local)', money(U.N, '$', 2), money(C.N, 'C$', 2), null],
+      [`GDP, ${label(D.MONTHS)} (annualized, local)`, money(U.N, '$', 2), money(C.N, 'C$', 2), null],
       ['GDP in US$', money(U.N, '$', 2), money(C.N / fxEnd, '$', 2), 1],
-      ['Nominal GDP growth, 10 yrs', spct((U.N / U.hist.N[0] - 1) * 100), spct((C.N / C.hist.N[0] - 1) * 100), 1, (U.N / U.hist.N[0]), (C.N / C.hist.N[0])],
-      ['Real GDP growth, 10 yrs', spct((U.hist.real[m] / U.hist.real[0] - 1) * 100), spct((C.hist.real[m] / C.hist.real[0] - 1) * 100), 1, U.hist.real[m] / U.hist.real[0], C.hist.real[m] / C.hist.real[0]],
-      ['Real GDP per person, 10 yrs', spct((realPc(U, m) / realPc(U, 0) - 1) * 100), spct((realPc(C, m) / realPc(C, 0) - 1) * 100), 1, realPc(U, m) / realPc(U, 0), realPc(C, m) / realPc(C, 0)],
+      ['Nominal GDP growth, ' + yrsTxt, spct((U.N / U.hist.N[0] - 1) * 100), spct((C.N / C.hist.N[0] - 1) * 100), 1, (U.N / U.hist.N[0]), (C.N / C.hist.N[0])],
+      ['Real GDP growth, ' + yrsTxt, spct((U.hist.real[m] / U.hist.real[0] - 1) * 100), spct((C.hist.real[m] / C.hist.real[0] - 1) * 100), 1, U.hist.real[m] / U.hist.real[0], C.hist.real[m] / C.hist.real[0]],
+      ['Real GDP per person, ' + yrsTxt, spct((realPc(U, m) / realPc(U, 0) - 1) * 100), spct((realPc(C, m) / realPc(C, 0) - 1) * 100), 1, realPc(U, m) / realPc(U, 0), realPc(C, m) / realPc(C, 0)],
       ['GDP per capita (US$)', money(U.hist.gdpPcUsd[m], '$', 1), money(C.hist.gdpPcUsd[m], '$', 1), 1, U.hist.gdpPcUsd[m], C.hist.gdpPcUsd[m]],
       ['Average inflation', pct(avg(U.hist.infl)), pct(avg(C.hist.infl)), -1, avg(U.hist.infl), avg(C.hist.infl)],
       ['Price level increase', spct((U.cpi - 1) * 100), spct((C.cpi - 1) * 100), -1, U.cpi, C.cpi],
       ['Unemployment (end)', pct(sim.macro.US.u), pct(sim.macro.CA.u), -1, sim.macro.US.u, sim.macro.CA.u],
       ['Stock market total return', spct(U.eqTR - 100, 0), spct(C.eqTR - 100, 0), 1, U.eqTR, C.eqTR],
       ['Bond total return', spct(U.bondTR - 100, 0), spct(C.bondTR - 100, 0), 1, U.bondTR, C.bondTR],
-      ['Home prices, 10 yrs', spct((U.hpi - 1) * 100, 0), spct((C.hpi - 1) * 100, 0), null],
+      ['Home prices, ' + yrsTxt, spct((U.hpi - 1) * 100, 0), spct((C.hpi - 1) * 100, 0), null],
       ['Tax revenue (annual, local)', money(U.revenue, '$', 2), money(C.revenue, 'C$', 2), null],
       ['Government debt / GDP', pct(U.debt / U.N * 100, 0), pct(C.debt / C.N * 100, 0), -1, U.debt / U.N, C.debt / C.N],
       ['HH net worth / resident (US$)', money(U.netWorth / U.pop, '$', 0), money(C.netWorth / C.pop / fxEnd, '$', 0), 1, U.netWorth / U.pop, C.netWorth / C.pop / fxEnd],
-      ['Population', num(U.pop) + ` (${spct((U.pop / D.towns.US.pop0 - 1) * 100)})`, num(C.pop) + ` (${spct((C.pop / D.towns.CA.pop0 - 1) * 100)})`, null],
+      ['Population', num(U.pop) + ` (${spct((U.pop / U.hist.pop[0] - 1) * 100)})`, num(C.pop) + ` (${spct((C.pop / C.hist.pop[0] - 1) * 100)})`, null],
     ];
     let wu = 0, wc = 0;
     const body = rows.map((r) => {
@@ -294,11 +343,11 @@
     const pcU = (realPc(U, m) / realPc(U, 0) - 1) * 100, pcC = (realPc(C, m) / realPc(C, 0) - 1) * 100;
     const notes = [];
     notes.push(`Over the decade, real output grew <b>${spct(rgU)}</b> in Liberty Falls and <b>${spct(rgC)}</b> in Maple Ridge. Per person that is <b>${spct(pcU)}</b> vs <b>${spct(pcC)}</b>. ${pcU > pcC ? "The U.S. town pulled ahead on productivity, driven mostly by tech, AI and professional services." : "The Canadian town matched or beat the U.S. on per-person growth in this scenario, helped by commodities and a late-decade recovery."}`);
-    notes.push(`The 2021–2025 history shows the classic split. Canada's population boom lifted headline GDP while GDP per person stalled. Its heavier oil, mining and housing exposure made nominal GDP swing with commodity prices and mortgage rates.`);
+    if (D.T0 <= 2022 && D.TP >= 2025) notes.push(`The ${D.T0}–${D.TP - 1} history shows the classic split. Canada's population boom lifted headline GDP while GDP per person stalled. Its heavier oil, mining and housing exposure made nominal GDP swing with commodity prices and mortgage rates.`);
     const evs = sim.events.filter((e) => e.proj && !/in review|midterm/.test(e.text));
     if (evs.length) notes.push(`Projected shocks in scenario #${sim.seed}: ` + evs.map((e) => `<i>${e.label}</i>: ${e.text.split('.')[0]}`).join('; ') + '.');
-    else notes.push(`Scenario #${sim.seed} had a calm 2026–2030 with no major shocks. Try another seed (🎲) to see recessions, oil spikes or AI booms.`);
-    $('modalBody').innerHTML = `<h2>📊 10-year results · 2021 → 2031</h2><div class="muted">Scenario #${sim.seed} · categories won: 🇺🇸 ${wu} · 🇨🇦 ${wc}</div>
+    else notes.push(`Scenario #${sim.seed} had a calm ${D.TP}–${D.END - 1} with no major shocks. Try another seed (🎲) to see recessions, oil spikes or AI booms.`);
+    $('modalBody').innerHTML = `<h2>📊 ${D.END - D.T0}-year results · ${D.T0} → ${D.END}</h2><div class="muted">Scenario #${sim.seed} · categories won: 🇺🇸 ${wu} · 🇨🇦 ${wc}</div>
       <div class="story"><div class="story-h"><h3>📖 The story of this decade</h3><span id="storySrc" class="muted"></span>
         <span class="story-act"><button class="btn" id="storyCopy" title="Copy the report as text">📋 Copy</button><button class="btn" id="storySave" title="Save the report as a Markdown file">⬇ Save .md</button><button class="btn" id="storyRegen" title="Write the report again">↻ Rewrite</button></span></div>
         <div id="storyBody" class="story-body"></div></div>
@@ -333,20 +382,22 @@
 
   let fullBaseline = null;
   function baselineSummary() {
-    if (fullBaseline && fullBaseline.seed === seedVal()) return fullBaseline.rows;
+    const pkey = `${seedVal()}|${D.T0}|${D.TP}|${D.END}`;
+    if (fullBaseline && fullBaseline.key === pkey) return fullBaseline.rows;
     const b = new Sim(seedVal(), []);
     while (!b.done) b.stepMonth();
     const rows = b.annual.map((r) => ({ year: r.year, wti: +r.wti.toFixed(1), usdcad: +r.fx.toFixed(3),
       US: { gdp_bn: +(r.US.gdp / 1e9).toFixed(2), real_growth: +r.US.realG.toFixed(2), cpi: +r.US.infl.toFixed(2), unemp: +r.US.u.toFixed(2), fed: r.US.policy, sp500: Math.round(r.US.eq) },
       CA: { gdp_bn_cad: +(r.CA.gdp / 1e9).toFixed(2), real_growth: +r.CA.realG.toFixed(2), cpi: +r.CA.infl.toFixed(2), unemp: +r.CA.u.toFixed(2), boc: r.CA.policy, tsx: Math.round(r.CA.eq) } }));
-    fullBaseline = { seed: seedVal(), rows };
+    fullBaseline = { key: pkey, rows };
     return rows;
   }
   function scContext() {
     const m = sim.m;
     return {
       seed: seedVal(), current_month: label(m), current_start: `${D.T0 + Math.floor(m / 12)}-${String((m % 12) + 1).padStart(2, '0')}`,
-      historical_until: 'Dec 2025', projection_from: 'Jan 2026',
+      historical_until: label(D.HIST_MONTHS - 1), projection_from: label(D.HIST_MONTHS),
+      period: { start: D.T0, takeover: D.TP, end: D.END }, timeline: `${label(0)} – ${label(D.MONTHS)}`,
       current_values: { wti: +sim.G.wti.toFixed(1), wcs: +sim.G.wcs.toFixed(1), usdcad: +sim.G.fx.toFixed(3), fed: sim.macro.US.policy, boc: sim.macro.CA.policy },
       baseline_annual: baselineSummary(),
       existing_scenarios: scenarios.map((x) => x.plan.title),
@@ -484,16 +535,30 @@
   // facts of the finished run: built by the shared harness so the server, the browser model and eval/ see the same data
   function runFacts() { return window.EcoHarness.buildFacts({ sim, base, scenarios, D, label }); }
 
+  function mdToHtml(md) {
+    const esc = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (x) => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<i>$2</i>').replace(/_(\([^_]+\))_/g, '<i>$1</i>').replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g, '$1<i>$2</i>');
+    let html = '', inList = false;
+    for (const line of esc.split('\n')) {
+      const t = line.trim();
+      if (/^[-*] /.test(t)) { if (!inList) { html += '<ul>'; inList = true; } html += `<li>${inline(t.slice(2))}</li>`; continue; }
+      if (inList) { html += '</ul>'; inList = false; }
+      if (/^#{1,4} /.test(t)) html += `<h4>${inline(t.replace(/^#+ /, ''))}</h4>`;
+      else if (t) html += `<p>${inline(t)}</p>`;
+    }
+    return html + (inList ? '</ul>' : '');
+  }
+
   function offlineStory(f) {
     const U = f.decade_totals.US, C = f.decade_totals.CA, out = [];
     const lead = U.real_gdp_per_person_10y_pct >= C.real_gdp_per_person_10y_pct ? 'Liberty Falls' : 'Maple Ridge';
     out.push(`**${lead}** came out ahead on living standards: real GDP per person grew **${U.real_gdp_per_person_10y_pct}%** in Liberty Falls versus **${C.real_gdp_per_person_10y_pct}%** in Maple Ridge (total real GDP ${U.real_gdp_10y_pct}% vs ${C.real_gdp_10y_pct}%).`);
-    out.push('### 2021–2025: the calibrated years');
+    out.push(`### ${D.T0}–${D.TP - 1}: history`);
     const a = f.annual, hi = (k, c) => a.reduce((b, r) => (r[c][k] > b[c][k] ? r : b), a[0]);
     const pk = hi('cpi_pct', 'US');
     out.push(`Inflation peaked in ${pk.year} at **${pk.US.cpi_pct}%** in the U.S. and ${pk.CA.cpi_pct}% in Canada. Central banks pushed rates to ${pk.US.policy_rate_pct}% and ${pk.CA.policy_rate_pct}%. Oil ranged from $${f.oil_range.min} to $${f.oil_range.max} (peak ${f.oil_range.max_date}).`);
     const proj = f.newsfeed.filter((e) => e.type !== 'historical');
-    if (proj.length) { out.push('### 2026–2030: the projection'); proj.slice(0, 10).forEach((e) => out.push(`- **${e.date}**${e.type === 'USER_SCENARIO' ? ' (your scenario)' : ''}: ${e.text}`)); }
+    if (proj.length) { out.push(`### ${D.TP}–${D.END - 1}: the projection`); proj.slice(0, 10).forEach((e) => out.push(`- **${e.date}**${e.type === 'USER_SCENARIO' ? ' (your scenario)' : ''}: ${e.text}`)); }
     if (f.biggest_deviations_from_baseline) {
       out.push('### What your scenarios changed');
       const d = f.biggest_deviations_from_baseline, row = (k, n) => `- ${n}: peak **${d[k].peak > 0 ? '+' : ''}${d[k].peak} ${d[k].unit}** in ${d[k].peak_date}, ${d[k].at_end > 0 ? '+' : ''}${d[k].at_end} at the end`;
@@ -562,7 +627,33 @@
   $('btnReport').onclick = () => { if (sim.m > 12) showSummary(); };
   $('btnSkip').onclick = () => { while (!sim.done) stepBoth(); running = false; render(); updateBtn(); };
   $('btnDice').onclick = () => { $('seed').value = Math.floor(Math.random() * 99999); reset(); };
-  $('seed').onchange = reset;
+  $('seed').onchange = () => { syncUrl(); reset(); };
+  // ---------- simulated period ----------
+  function syncUrl() {
+    const q = new URLSearchParams(location.search);
+    const def = D.T0 === 2021 && D.TP === 2026 && D.END === 2031;
+    for (const [k, v] of [['start', D.T0], ['takeover', D.TP], ['end', D.END]]) def ? q.delete(k) : q.set(k, v);
+    seedVal() === 2021 ? q.delete('seed') : q.set('seed', seedVal());
+    const qs = q.toString();
+    history.replaceState(null, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+  function fillPeriod() {
+    const opts = (a, b, v) => { let h = ''; for (let y = a; y <= b; y++) h += `<option value="${y}"${y === v ? ' selected' : ''}>${y}</option>`; return h; };
+    $('pStart').innerHTML = opts(PERIOD_LIMITS.start[0], PERIOD_LIMITS.start[1], D.T0);
+    $('pTake').innerHTML = opts(D.T0 + 1, PERIOD_LIMITS.takeover[1], D.TP);
+    $('pEnd').innerHTML = opts(D.TP + 1, PERIOD_LIMITS.end[1], D.END);
+  }
+  function changePeriod() {
+    let start = +$('pStart').value, takeover = +$('pTake').value, end = +$('pEnd').value;
+    takeover = Math.min(PERIOD_LIMITS.takeover[1], Math.max(takeover, start + 1));
+    end = Math.min(PERIOD_LIMITS.end[1], Math.max(end, takeover + 1));
+    setPeriod({ start, takeover, end });
+    fillPeriod(); drawTimeline(); syncUrl();
+    charts.forEach((c) => c.setRange(D.T0, D.END, D.TP));
+    reset();
+  }
+  fillPeriod();
+  ['pStart', 'pTake', 'pEnd'].forEach((id) => { $(id).onchange = changePeriod; });
   $('modalX').onclick = () => $('modal').classList.add('hidden');
   document.querySelectorAll('#speed button').forEach((b) => b.onclick = () => {
     speed = Number(b.dataset.s);

@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const prompts = require('./js/llm-prompts.js');
 const H = require('./js/harness.js');
 const examples = require('./js/harness-examples.js');
-const { Sim, D } = require('./js/engine.js');
+const { Sim, D, setPeriod } = require('./js/engine.js');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8731);
@@ -25,7 +25,7 @@ const MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
 // The AI harness (js/harness.js) wraps the small model: text parsing, example retrieval, step-by-step calls,
 // checks against the simulator, one repair round, and grounded section-by-section reports.
 const llm = ollamaLLM({ host: OLLAMA, model: MODEL });
-const harness = H.createHarness({ llm, Sim, D, prompts, examples });
+const harness = H.createHarness({ llm, Sim, D, prompts, examples, setPeriod });
 
 async function interpret(prompt, context) {
   const { plan } = await harness.interpret(prompt, context);

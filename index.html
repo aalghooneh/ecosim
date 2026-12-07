@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoSim v1 — U.S. vs Canada, 2021–2031</title>
+  <title>EcoSim v1 — U.S. vs Canada</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
       <div class="logo">◎</div>
       <div>
         <div class="title">EcoSim <span class="ver">v1</span></div>
-        <div class="subtitle">Two-town economy · U.S. vs Canada · 2021 → 2031</div>
+        <div class="subtitle" id="subtitle">Two-town economy · U.S. vs Canada · 2021 → 2031</div>
       </div>
     </div>
     <div class="clock">
@@ -27,7 +27,12 @@
       <div class="seg" id="speed">
         <button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button><button data-s="10">10×</button>
       </div>
-      <label class="seed" title="Random seed for the 2026–2031 projection">Scenario
+      <span class="period" title="Simulated period: the model replays real data until it takes over, then projects on its own. Pick an earlier takeover to compare the model with what actually happened.">
+        <label>From <select id="pStart"></select></label>
+        <label>model from <select id="pTake"></select></label>
+        <label>to <select id="pEnd"></select></label>
+      </span>
+      <label class="seed" title="Random seed for the projection">Scenario
         <input id="seed" type="number" value="2021" />
         <button id="btnDice" class="btn icon" title="New random scenario">🎲</button>
       </label>
@@ -36,11 +41,12 @@
 
   <div class="timeline">
     <div class="tl-track">
-      <div class="tl-hist"></div>
+      <div class="tl-hist" id="tlHist"></div>
       <div id="tlFill" class="tl-fill"></div>
       <div id="tlMarker" class="tl-marker"></div>
     </div>
     <div class="tl-labels" id="tlLabels"></div>
+    <div class="backtest-note" id="btNote" hidden></div>
   </div>
 
   <div class="ticker"><div id="tickerInner" class="ticker-inner"></div></div>
@@ -96,7 +102,7 @@
     </section>
 
     <footer>
-      <p><b>About the model.</b> Each town is its country at 1/1000 scale: Liberty Falls starts with 332,000 residents and Maple Ridge with 38,200, the real U.S.-to-Canada ratio of about 8.7 to 1. Because both use the same scale, trade between them is consistent: what one town exports, the other imports. Jan 2021–Dec 2025 is calibrated to approximate published data: GDP, CPI, unemployment, Fed/BoC rates, bond yields, WTI/WCS oil, S&amp;P 500/TSX, house prices, USD/CAD, tariffs and population. From Jan 2026 the model projects forward on its own (IS/Phillips/Okun/Taylor-rule dynamics, commodity and FX processes, equity random walks with valuation anchors, and random shocks such as recessions, oil spikes, AI booms or busts, and the CUSMA review). Each scenario seed gives a different future. This is an illustration, not a forecast.</p>
+      <p><b>About the model.</b> Each town is its country at 1/1000 scale: Liberty Falls starts with 332,000 residents and Maple Ridge with 38,200, the real U.S.-to-Canada ratio of about 8.7 to 1. Because both use the same scale, trade between them is consistent: what one town exports, the other imports. Jan 2021–Dec 2025 is calibrated to approximate published data: GDP, CPI, unemployment, Fed/BoC rates, bond yields, WTI/WCS oil, S&amp;P 500/TSX, house prices, USD/CAD, tariffs and population. From Jan 2026 the model projects forward on its own (IS/Phillips/Okun/Taylor-rule dynamics, commodity and FX processes, equity random walks with valuation anchors, and random shocks such as recessions, oil spikes, AI booms or busts, and the CUSMA review). Each scenario seed gives a different future. This is an illustration, not a forecast. Use <b>From / model from / to</b> to start as early as 2016 and let the model take over in the past: the charts then show what actually happened as thick faded lines, so you can see how far the model drifts (see docs/BACKTEST.md).</p>
     </footer>
   </main>
 
@@ -107,6 +113,7 @@
     </div>
   </div>
 
+  <script src="js/actuals.js"></script>
   <script src="js/data.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/charts.js"></script>

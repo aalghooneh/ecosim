@@ -1,7 +1,7 @@
 /* EcoSim v1 — simulation engine.
- * Monthly, two-town macro model:
- *   - Jan 2021–Dec 2025: macro drivers follow calibrated history (data.js)
- *   - Jan 2026 onward: endogenous projection (IS curve, Phillips curve, Okun's law,
+ * Monthly, two-town macro model. The period is configurable with setPeriod({start, takeover, end}):
+ *   - start (Jan, 2016–2021) .. takeover: macro drivers follow published history (data.js, actuals.js)
+ *   - takeover (Jan, default 2026) onward: endogenous projection (IS curve, Phillips curve, Okun's law,
  *     Taylor rule, term structure, commodity/FX processes, equity GBM, random shocks)
  *   - Each town: 18 sectors, employment, wages, profits, taxes, government budget & debt,
  *     household balance sheet, trade, and money flows between sectors of the economy.
@@ -48,6 +48,46 @@
     for (const [kt, kv] of keys) { if (kt <= t + 1e-6) v = kv; else break; }
     return v;
   }
+  // ---------- simulated period ----------
+  // start: first simulated year (Jan). takeover: first projected year (Jan); before it the drivers follow history.
+  // end: the run stops at Jan of this year. The default 2021 → 2026 → 2031 is the calibrated setup.
+  const PERIOD_LIMITS = { start: [2016, 2021], takeover: [2017, 2026], end: [2018, 2031] };
+  function setPeriod(o = {}) {
+    const start = Math.round(o.start ?? 2021), takeover = Math.round(o.takeover ?? 2026), end = Math.round(o.end ?? 2031);
+    if (!(start >= PERIOD_LIMITS.start[0] && start <= PERIOD_LIMITS.start[1])) throw new Error(`start must be ${PERIOD_LIMITS.start.join('–')}`);
+    if (!(takeover > start && takeover <= PERIOD_LIMITS.takeover[1])) throw new Error(`takeover must be after start and at most ${PERIOD_LIMITS.takeover[1]}`);
+    if (!(end > takeover && end <= PERIOD_LIMITS.end[1])) throw new Error(`end must be after takeover and at most ${PERIOD_LIMITS.end[1]}`);
+    D.T0 = start; D.TP = takeover; D.END = end;
+    D.HIST_MONTHS = (takeover - start) * 12; D.MONTHS = (end - start) * 12;
+    return getPeriod();
+  }
+  const getPeriod = () => ({ start: D.T0, takeover: D.TP, end: D.END, histMonths: D.HIST_MONTHS, months: D.MONTHS });
+  const isDefaultPeriod = () => D.TP === 2026;
+
+  // Values the projection is anchored to at the takeover date. For the calibrated 2026 takeover these are the
+  // hand-set constants. For any other takeover they are read from the data just before it, so a backtest never
+  // uses information from after the takeover.
+  function anchorsAt() {
+    if (isDefaultPeriod()) {
+      return { oil: 66, wcsDisc: -11.5, metals: 150, ag: 114, fx0: 1.37, wti0: 65, diff0: 1.25, wtiRef: 62, wcsRef: 47, wtiSec: 70, wcsSec: 55,
+        tariffBase: 2.4, caTariffPass: 0.05, spend: { US: 33.8, CA: 41.5 }, saving: { US: 4.7, CA: 5.5 }, xShare: { US: 10.6, CA: 31 }, mShare: { US: 13.8, CA: 32.5 },
+        wcsX: 46, tariff0: { US: 11, CA: 1.3 }, bilUS: 0.155, usTariffTarget: 11, caBilTarget: 0.69, popFrozen: false };
+    }
+    const tl = D.TP - 1 / 12; // last historical month
+    const avg = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += lin(keys, tl - k / 12); return a / n; };
+    const wti12 = avg(D.wti, 12), disc12 = avg(D.wcsDisc, 12);
+    return {
+      oil: wti12, wcsDisc: disc12, metals: avg(D.metals, 12), ag: avg(D.ag, 12),
+      fx0: avg(D.fx, 3), wti0: avg(D.wti, 3), diff0: stepv(D.policy.US, tl) - stepv(D.policy.CA, tl),
+      wtiRef: wti12, wcsRef: wti12 + disc12, wtiSec: wti12, wcsSec: wti12 + disc12,
+      tariffBase: lin(D.tariff.US, tl), caTariffPass: 0,
+      spend: { US: lin(D.govSpend.US, tl), CA: lin(D.govSpend.CA, tl) }, saving: { US: lin(D.saving.US, tl), CA: lin(D.saving.CA, tl) },
+      xShare: { US: lin(D.exports.US, tl), CA: lin(D.exports.CA, tl) }, mShare: { US: lin(D.imports.US, tl), CA: lin(D.imports.CA, tl) },
+      wcsX: wti12 + disc12, tariff0: { US: lin(D.tariff.US, tl), CA: lin(D.tariff.CA, tl) }, bilUS: lin(D.bilateral.US, tl),
+      usTariffTarget: lin(D.tariff.US, tl), caBilTarget: lin(D.bilateral.CA, tl), popFrozen: true,
+    };
+  }
+
   const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function label(m) { return MONTH_NAMES[m % 12] + ' ' + (D.T0 + Math.floor(m / 12)); }
 
@@ -61,6 +101,25 @@
     return D.gdpQ[c][y][q];
   }
 
+
+  // Town levels at the start year. D.towns holds Jan 2021 levels; for an earlier start they are backcast with the
+  // same history data the engine replays (population growth, real growth, inflation, house prices, stock indices).
+  function startLevels(id) {
+    const cfg = D.towns[id];
+    if (D.T0 === 2021) return cfg;
+    let pop = 1, nom = 1, home = 1;
+    for (let k = 0; k < (2021 - D.T0) * 12; k++) {
+      const t = D.T0 + k / 12, y = Math.floor(t), q = Math.floor(((k % 12)) / 3);
+      pop *= (1 + lin(D.popGrowth[id], t) / 100) ** (1 / 12);
+      nom *= ((1 + D.gdpQ[id][y][q] / 100) * (1 + lin(D.cpi[id], t) / 100)) ** (1 / 12);
+      home *= (1 + lin(D.hpi[id], t) / 100) ** (1 / 12);
+    }
+    const eq = lin(id === 'US' ? D.spx : D.tsx, 2021) / lin(id === 'US' ? D.spx : D.tsx, D.T0);
+    const perCap = nom / pop;
+    const hh = {};
+    for (const k in cfg.hh) hh[k] = cfg.hh[k] / (k === 'realEstate' ? home : k === 'equities' ? eq : perCap);
+    return { ...cfg, pop0: cfg.pop0 / pop, gdpPerCap0: cfg.gdpPerCap0 / perCap, homePrice0: cfg.homePrice0 / home, debt0: lin(D.debtRatio[id], D.T0), hh };
+  }
 
   // ---------- scenario (user intervention) helpers ----------
   function zeroDev() { return { gap: 0, infl: 0, policy: 0, u: 0, y10: 0, hpi: 0 }; }
@@ -121,14 +180,15 @@
       this.macro = {};
       this.cyc = { US: 0, CA: 0 };
       this.gap = { US: 0, CA: 0 };
-      this.usTariffTarget = 11;
-      this.caBilTarget = 0.69;
+      this.A = anchorsAt();
+      this.usTariffTarget = this.A.usTariffTarget;
+      this.caBilTarget = this.A.caBilTarget;
       this.T = { US: this.initTown('US'), CA: this.initTown('CA') };
       this.companies = D.companies.map((c) => ({ ...c, price: c.p0, hist: [], yearOpen: c.p0 }));
     }
 
     initTown(id) {
-      const cfg = D.towns[id];
+      const cfg = startLevels(id);
       const N0 = cfg.pop0 * cfg.gdpPerCap0;
       const sumG = D.sectors.reduce((a, s) => a + s.gdp[id], 0);
       const sumE = D.sectors.reduce((a, s) => a + s.emp[id], 0);
@@ -177,8 +237,9 @@
       let pi = 0;
       const r = () => pool[pi++ % pool.length];
       const US = this.macro.US, CA = this.macro.CA;
+      const abs = (y, mo) => (y - D.T0) * 12 + mo - 1; // month index of a calendar date
       // Scheduled: CUSMA joint review, July 2026
-      if (m === 66) {
+      if (m === abs(2026, 7)) {
         if (r() < 0.55) {
           this.news(m, 'both', 'CUSMA joint review: agreement extended with revisions. US eases tariffs on Canada and business confidence recovers.', true);
           this.usTariffTarget = 7.5; this.caBilTarget = 0.72;
@@ -191,12 +252,12 @@
           this.addEffect(m, 18, 'CA', 'sector', -6, 'auto');
         }
       }
-      if (m === 70) this.news(m, 'US', 'US midterm elections. Fiscal policy outlook stays mostly unchanged.', true);
+      if (m === abs(2026, 11)) this.news(m, 'US', 'US midterm elections. Fiscal policy outlook stays mostly unchanged.', true);
 
       // Recession (US-led), at most once
       const cooldown = !this.fired.recession;
       let pRec = 0.0045 + (US.y10 < US.policy ? 0.003 : 0) + (this.eqYoY('US') > 0.25 ? 0.002 : 0);
-      if (cooldown && m >= 63 && r() < pRec) {
+      if (cooldown && m >= D.HIST_MONTHS + 3 && r() < pRec) {
         this.fired.recession = m;
         const dur = 6 + Math.floor(r() * 5);
         this.news(m, 'US', `US recession begins: credit tightens, layoffs rise and earnings fall. Expected to last ~${dur} months.`, true);
@@ -214,20 +275,20 @@
         this.addEffect(m, dur, 'both', 'sector', -6, 'hosp');
       }
       // Geopolitical oil shock
-      if (!this.fired.oil && m >= 61 && r() < 0.003) {
+      if (!this.fired.oil && m >= D.HIST_MONTHS + 1 && r() < 0.003) {
         this.fired.oil = m;
         this.news(m, 'both', 'Middle East supply disruption: oil jumps ~35%. Alberta gains while US consumers pay more at the pump.', true);
         this.addEffect(m, 2, 'both', 'oil', 0.15); this.addEffect(m + 4, 8, 'both', 'oil', -0.035);
       }
       // AI productivity surge
-      if (!this.fired.ai && m >= 61 && r() < 0.0025) {
+      if (!this.fired.ai && m >= D.HIST_MONTHS + 1 && r() < 0.0025) {
         this.fired.ai = m;
         this.news(m, 'US', 'AI productivity gains show up in the data. Tech earnings surge and potential growth improves.', true);
         this.addEffect(m, 36, 'US', 'gpot', 0.35); this.addEffect(m, 36, 'CA', 'gpot', 0.15);
         this.addEffect(m, 24, 'US', 'sector', 5, 'tech'); this.addEffect(m, 3, 'US', 'eq', 0.025);
       }
       // AI bubble correction
-      if (!this.fired.aiBust && m >= 64 && this.eqYoY('US') > 0.18 && r() < 0.004) {
+      if (!this.fired.aiBust && m >= D.HIST_MONTHS + 4 && this.eqYoY('US') > 0.18 && r() < 0.004) {
         this.fired.aiBust = m;
         this.news(m, 'US', 'AI capex bubble deflates. Tech valuations fall sharply and data-center building slows.', true);
         this.addEffect(m, 3, 'US', 'eq', -0.07); this.addEffect(m, 3, 'CA', 'eq', -0.035);
@@ -235,28 +296,28 @@
         this.addEffect(m, 9, 'US', 'g', -1.0);
       }
       // Commodity supercycle (metals)
-      if (!this.fired.metals && m >= 61 && r() < 0.003) {
+      if (!this.fired.metals && m >= D.HIST_MONTHS + 1 && r() < 0.003) {
         this.fired.metals = m;
         this.news(m, 'CA', 'Commodity supercycle: copper and gold surge on electrification demand. Canadian miners boom.', true);
         this.addEffect(m, 6, 'both', 'metals', 0.04); this.addEffect(m, 18, 'CA', 'sector', 6, 'mining');
         this.addEffect(m, 3, 'CA', 'eq', 0.015);
       }
       // Canadian housing correction
-      if (!this.fired.cahouse && m >= 61 && CA.mort > 4.6 && r() < 0.0025) {
+      if (!this.fired.cahouse && m >= D.HIST_MONTHS + 1 && CA.mort > 4.6 && r() < 0.0025) {
         this.fired.cahouse = m;
         this.news(m, 'CA', 'Canadian housing correction: mortgage renewals at higher rates squeeze buyers and prices slide.', true);
         this.addEffect(m, 12, 'CA', 'hpi', -7); this.addEffect(m, 9, 'CA', 'g', -1.2);
         this.addEffect(m, 12, 'CA', 'sector', -8, 'constr'); this.addEffect(m, 12, 'CA', 'sector', -3, 're');
       }
       // Major Canadian energy project approved
-      if (!this.fired.cproj && m >= 62 && r() < 0.004) {
+      if (!this.fired.cproj && m >= D.HIST_MONTHS + 2 && r() < 0.004) {
         this.fired.cproj = m;
         this.news(m, 'CA', 'Ottawa fast-tracks a major pipeline/LNG project as a "nation-building" investment. Construction ramps up.', true);
         this.addEffect(m, 30, 'CA', 'sector', 5, 'constr'); this.addEffect(m + 18, 30, 'CA', 'sector', 6, 'oil');
         this.addEffect(m, 24, 'CA', 'g', 0.25);
       }
       // Generic periodic macro commentary
-      if (m > 60 && m % 12 === 0) {
+      if (m > D.HIST_MONTHS && m % 12 === 0) {
         const y = D.T0 + m / 12 - 1;
         const a = this.annual[this.annual.length - 1];
         if (a) this.news(m, 'both', `${y} in review: US real GDP ${fmtPct(a.US.realG)}, Canada ${fmtPct(a.CA.realG)}. Inflation ${a.US.infl.toFixed(1)}% vs ${a.CA.infl.toFixed(1)}%.`, true);
@@ -277,15 +338,16 @@
         G.wtiCore = lin(D.wti, t); G.wcsDisc = lin(D.wcsDisc, t); G.fxCore = lin(D.fx, t);
         G.metalsCore = lin(D.metals, t); G.agCore = lin(D.ag, t);
       } else {
-        const yrs = t - 2026;
+        const yrs = t - D.TP, A = this.A;
         const lnW = Math.log(G.wtiCore);
-        G.wtiCore = Math.exp(lnW + 0.06 * (Math.log(66 * 1.02 ** yrs) - lnW) + 0.085 * rng.n() + this.eff(m, 'both', 'oil'));
-        G.wcsDisc += 0.2 * (-11.5 - G.wcsDisc) + 0.8 * rng.n();
-        const fair = 1.37 - 0.004 * (G.wti - 65) + 0.04 * (this.macro.US.policy - this.macro.CA.policy - 1.25);
+        G.wtiCore = Math.exp(lnW + 0.06 * (Math.log(A.oil * 1.02 ** yrs) - lnW) + 0.085 * rng.n() + this.eff(m, 'both', 'oil'));
+        G.wcsDisc += 0.2 * (A.wcsDisc - G.wcsDisc) + 0.8 * rng.n();
+        // USD/CAD fair value: a weaker loonie when oil is cheap or when Canadian rates are low relative to US rates
+        const fair = A.fx0 - 0.004 * (G.wti - A.wti0) + 0.04 * (this.macro.US.policy - this.macro.CA.policy - A.diff0);
         G.fxCore += 0.07 * (fair - G.fxCore) + 0.013 * G.fxCore * rng.n();
         const lnM = Math.log(G.metalsCore);
-        G.metalsCore = Math.exp(lnM + 0.04 * (Math.log(150 * 1.025 ** yrs) - lnM) + 0.045 * rng.n() + this.eff(m, 'both', 'metals'));
-        G.agCore = Math.exp(Math.log(G.agCore) + 0.05 * (Math.log(114 * 1.02 ** yrs) - Math.log(G.agCore)) + 0.03 * rng.n());
+        G.metalsCore = Math.exp(lnM + 0.04 * (Math.log(A.metals * 1.025 ** yrs) - lnM) + 0.045 * rng.n() + this.eff(m, 'both', 'metals'));
+        G.agCore = Math.exp(Math.log(G.agCore) + 0.05 * (Math.log(A.ag * 1.02 ** yrs) - Math.log(G.agCore)) + 0.03 * rng.n());
       }
       // user scenario levels on top of the baseline paths
       G.wti = Math.max(5, this.uLevel(m, 'both', 'oil', G.wtiCore));
@@ -310,7 +372,8 @@
 
       for (const c of ['US', 'CA']) {
         const p = D.towns[c];
-        const popG = lin(D.popGrowth[c], t);
+        // after a pre-2026 takeover, population growth is held at its last known rate (later immigration is hindsight)
+        const popG = lin(D.popGrowth[c], this.A.popFrozen && m >= D.HIST_MONTHS ? D.TP - 1 / 12 : t);
         if (m < D.HIST_MONTHS) {
           const mc = {
             gAnn: histGrowth(c, m), infl: lin(D.cpi[c], t), u: lin(D.unemp[c], t),
@@ -361,17 +424,18 @@
         const realRate = pv.policy - pv.infl;
         this.cyc[c] = 0.75 * this.cyc[c] + 0.6 * z[c];
         const coreWcs = G.wcs / Math.exp(G.lnOilMult), coreWti = G.wti / Math.exp(G.lnOilMult);
-        const oilEff = (c === 'CA' ? clamp(2.5 * Math.log(coreWcs / 47), -3, 3) : clamp(-0.2 * Math.log(coreWti / 62), -0.5, 0.5))
+        const A = this.A;
+        const oilEff = (c === 'CA' ? clamp(2.5 * Math.log(coreWcs / A.wcsRef), -3, 3) : clamp(-0.2 * Math.log(coreWti / A.wtiRef), -0.5, 0.5))
           + (c === 'CA' ? 1.3 : -0.9) * this.oilTrans;
         const usTariff = this.macro.US.tariff;
-        const tariffDrag = c === 'CA' ? -0.06 * (usTariff - 2.4) : -0.03 * (usTariff - 2.4);
+        const tariffDrag = c === 'CA' ? -0.06 * (usTariff - A.tariffBase) : -0.03 * (usTariff - A.tariffBase);
         mc.gAnn = mc.gPot - 0.35 * (realRate - p.rN) - 0.15 * (this.gap[c] + 50 * this.autoShift[c]) + oilEff + tariffDrag * 0.6
           + this.eff(m, c, 'g') + this.userG(m, c) + this.cyc[c] - 12 * 0.3 * (jobsU - ((this.jobsUPrev && this.jobsUPrev[c]) || 0))
           - 12 * 0.75 * 100 * (this.autoShift[c] - this.autoShiftPrev[c]); // wages -> retained profits: less consumer spending
         this.gap[c] += (mc.gAnn - mc.gPot) / 12;
         const gap = this.gap[c];
         // Phillips curve with oil & tariff pass-through
-        const tariffPass = c === 'US' ? 0.03 * (usTariff - 2.4) * Math.exp(-(t - 2026) / 1.2) : 0.05 * Math.exp(-(t - 2026) / 1.0);
+        const tariffPass = c === 'US' ? 0.03 * (usTariff - A.tariffBase) * Math.exp(-(t - D.TP) / 1.2) : A.caTariffPass * Math.exp(-(t - D.TP) / 1.0);
         mc.infl = pv.infl + 0.07 * (p.piStar + tariffPass - pv.infl) + 0.02 * gap
           + (c === 'US' ? 3.5 : 3.0) * (G.dlnOil || 0) + 0.08 * rng.n() + 0.07 * this.uAdd(m, c, 'inflation') + 0.93 * dU('inflation') + (this.tx[c].infl - (this.txPrev ? this.txPrev[c].infl : 0));
         // Okun's law
@@ -391,7 +455,7 @@
         }
         mc.policy = Math.max(0.1, this.uRate(m, c, 'policy_rate', mc.policy + dU('policy_rate')));
         // Term structure
-        const tp = p.termPrem + (c === 'US' ? 0.03 * (t - 2026) : 0.01 * (t - 2026));
+        const tp = p.termPrem + (c === 'US' ? 0.03 * (t - D.TP) : 0.01 * (t - D.TP));
         mc.y10 = pv.y10 + 0.12 * (0.4 * mc.policy + 0.6 * (p.rN + p.piStar + 0.3) + tp - pv.y10) + 0.13 * z[c]
           + (c === 'CA' && prevUSy10 !== null ? 0.35 * (this.macro.US.y10 - prevUSy10) : 0);
         mc.y10 = this.uRate(m, c, 'bond_yield', mc.y10 + dU('bond_yield'));
@@ -409,22 +473,22 @@
         if (!this.eqAnchor) this.eqAnchor = {};
         const core0 = pv.eqCore || pv.eq;
         if (!this.eqAnchor[c]) this.eqAnchor[c] = core0;
-        const fair = this.eqAnchor[c] * Math.exp((mu - 0.01) * (t - 2026)) * (1 + 8 * this.autoShift[c]);
+        const fair = this.eqAnchor[c] * Math.exp((mu - 0.01) * (t - D.TP)) * (1 + 8 * this.autoShift[c]);
         lr += Math.log((1 + 8 * this.autoShift[c]) / (1 + 8 * this.autoShiftPrev[c]));
         lr += 0.02 * Math.log(fair / core0) + 0.25 * (this.gap[c] - (this.gapPrev ? this.gapPrev[c] : this.gap[c])) / 10;
         mc.eqCore = core0 * Math.exp(lr);
         mc.eq = this.uLevel(m, c, 'equities', mc.eqCore);
         // Household, fiscal, trade behaviour
         const slack = Math.max(0, mc.u - p.nairu);
-        mc.saving = (c === 'US' ? 4.7 : 5.5) + 0.4 * slack;
-        mc.spend = (c === 'US' ? 33.8 : 41.5 + 0.15 * (t - 2026)) + 0.4 * (mc.u - p.nairu) + this.uAdd(m, c, 'gov_spending');
+        mc.saving = A.saving[c] + 0.4 * slack;
+        mc.spend = A.spend[c] + (c === 'CA' ? 0.15 * (t - D.TP) : 0) + 0.4 * (mc.u - p.nairu) + this.uAdd(m, c, 'gov_spending');
         if (c === 'US') {
           mc.tariff = pv.tariff + 0.08 * (this.usTariffTarget - pv.tariff);
-          mc.xShare = 10.6 + 0.2 * rng.n() * 0.3; mc.mShare = 13.8 - 0.1 * (mc.tariff - 11);
-          mc.bil = 0.155;
+          mc.xShare = A.xShare.US + 0.2 * rng.n() * 0.3; mc.mShare = A.mShare.US - 0.1 * (mc.tariff - A.tariff0.US);
+          mc.bil = A.bilUS;
         } else {
-          mc.tariff = 1.3;
-          mc.xShare = 31 * (0.78 + 0.22 * G.wcs / 46) - 0.05 * (usTariff - 11); mc.mShare = 32.5;
+          mc.tariff = A.tariff0.CA;
+          mc.xShare = A.xShare.CA * (0.78 + 0.22 * G.wcs / A.wcsX) - 0.05 * (usTariff - A.tariff0.US); mc.mShare = A.mShare.CA;
           mc.bil = pv.bil + 0.03 * (this.caBilTarget - pv.bil);
         }
         this.macro[c] = mc;
@@ -450,14 +514,14 @@
           const d = s.def;
           if (s.user) return 0;
           let shock = 0;
-          for (const sh of D.sectorShocks) if (sh.s === s.key && sh.town === c && t >= sh.from && t < sh.to) shock += sh.adj;
+          for (const sh of D.sectorShocks) if (sh.s === s.key && sh.town === c && t >= sh.from && t < sh.to && sh.from < D.TP) shock += sh.adj;
           shock += this.eff(m, c, 'sector', s.key);
           const us = this.uSectorSplit(m, c, s.key);
           const ushock = us.demand + (this.tx[c].sector[s.key] || 0);
           shock += ushock + us.supply;
           uw += s.base * s.R; usum += s.base * s.R * ushock; ssum += s.base * s.R * us.supply;
           let extra = 0;
-          if (s.key === 'oil' && m >= D.HIST_MONTHS) extra = c === 'US' ? 3 * Math.log(G.wti / 70) : 1.2 * Math.log(G.wcs / 55);
+          if (s.key === 'oil' && m >= D.HIST_MONTHS) extra = c === 'US' ? 3 * Math.log(G.wti / this.A.wtiSec) : 1.2 * Math.log(G.wcs / this.A.wcsSec);
           const ann = d.beta * dev + d.trend[c] + shock + d.rate * rGap + extra + 1.2 * this.rngSec.n();
           const w = s.base * s.R;
           wsum += w; msum += w * ann / 1200;
@@ -503,7 +567,7 @@
       }
       T.N = N; T.real = real;
       // employment
-      const lf = T.pop * p.lfRate * (1 - 0.002 * (t - D.T0)) * (1 - ((this.jobsLeft && this.jobsLeft[c]) || 0) / 100 / p.lfRate);
+      const lf = T.pop * p.lfRate * (1 - 0.002 * (t - 2021)) * (1 - ((this.jobsLeft && this.jobsLeft[c]) || 0) / 100 / p.lfRate);
       const emp = lf * (1 - mc.u / 100);
       let ew = 0;
       for (const s of T.sectors) { s.ew = s.empShare * Math.max(0, s.R) ** (s.key === 'tech' ? 0.4 : 0.6) * Math.max(0.05, 1 + this.uJobs(m, c, s.key) / 100); ew += s.ew; }
@@ -526,7 +590,7 @@
       }
       T.y10Prev = mc.y10;
       const hist = T.hist;
-      const eqYearAgo = hist.eq.length >= 12 ? hist.eq[hist.eq.length - 12] : (c === 'US' ? SPX_2020 : TSX_2020)[m];
+      const eqYearAgo = hist.eq.length >= 12 ? hist.eq[hist.eq.length - 12] : D.T0 === 2021 ? (c === 'US' ? SPX_2020 : TSX_2020)[m] : lin(c === 'US' ? D.spx : D.tsx, t - 1);
       const eqYoY = mc.eq / eqYearAgo - 1;
 
       // household portfolio return (Canadians hold ~50% US equities)
@@ -934,7 +998,9 @@
       this.townStep('CA', m, t);
       this.buildFlows();
       this.companiesStep(m);
-      for (const e of D.events) if (e[0] === m) this.news(m, e[1], e[2], false);
+      const absM = D.T0 * 12 + m;
+      if (m < D.HIST_MONTHS) for (const e of D.events) if (e[0] === absM) this.news(m, e[1], e[2], false);
+      if (m === D.HIST_MONTHS - 1) this.news(m, 'both', 'End of historical calibration. Everything after this point is a model projection.', false);
       if (m % 12 === 11) this.annualStep(m);
       if (m >= D.MONTHS) this.done = true;
       return m;
@@ -943,7 +1009,8 @@
 
   function fmtPct(v) { return (v >= 0 ? '+' : '') + v.toFixed(1) + '%'; }
 
-  const api = { Sim, label, D };
+  setPeriod();
+  const api = { Sim, label, D, setPeriod, getPeriod, PERIOD_LIMITS };
   global.EcoEngine = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

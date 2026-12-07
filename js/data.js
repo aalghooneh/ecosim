@@ -3,15 +3,18 @@
  * Jan 2021 – Dec 2025 is calibrated to approximate published macro data
  * (BEA/StatCan GDP, BLS/StatCan CPI & unemployment, Fed/BoC policy rates,
  * Treasury/GoC yields, WTI/WCS, S&P 500/TSX, Case-Shiller/CREA HPI).
- * From Jan 2026 onward the engine projects endogenously.
+ * Jan 2015 – Dec 2020 (used when a run starts before 2021) comes from FRED (js/actuals.js) where FRED has the
+ * series, and from rounded published figures otherwise (marked "approx." below).
+ * After the takeover date (default Jan 2026) the engine projects endogenously.
  */
 (function (global) {
   const K = (arr) => arr.map(([y, m, v]) => [y + (m - 1) / 12, v]);
 
   const DATA = {
+    // the simulated period is set by EcoEngine.setPeriod(); defaults: Jan 2021 → history until Dec 2025 → Jan 2031
     T0: 2021,
-    MONTHS: 120,        // 120 monthly steps: Jan 2021 -> Jan 2031
-    HIST_MONTHS: 60,    // Jan 2021 .. Dec 2025 historical calibration
+    MONTHS: 120,
+    HIST_MONTHS: 60,
 
     // Real GDP growth, quarter-over-quarter, seasonally adjusted annual rate (%)
     gdpQ: {
@@ -319,9 +322,27 @@
     { town: 'CA', tk: 'HYD',  name: 'Ridge Hydro',          s: 'util',   beta: 0.5, p0: 29 },
   ];
 
-  // Historical news events (month index from Jan 2021 = 0)
-  const M = (y, m) => (y - 2021) * 12 + (m - 1);
+  // Historical news events (absolute month: year * 12 + month - 1). Shown only before the takeover date.
+  const M = (y, m) => y * 12 + (m - 1);
   DATA.events = [
+    [M(2016,1),  'both', 'Oil falls below $30. The loonie drops to 70 US cents and Alberta enters recession.'],
+    [M(2016,5),  'CA',   'Fort McMurray wildfire shuts oil sands output for weeks.'],
+    [M(2016,6),  'both', 'UK votes to leave the EU. Markets wobble, then recover.'],
+    [M(2016,11), 'both', 'Donald Trump wins the US election. Stocks rally on tax-cut hopes. OPEC agrees to cut output.'],
+    [M(2016,12), 'US',   'Fed raises rates for only the second time since 2008.'],
+    [M(2017,7),  'CA',   'Bank of Canada raises rates for the first time in seven years.'],
+    [M(2017,8),  'both', 'NAFTA renegotiation begins.'],
+    [M(2017,12), 'US',   'Tax Cuts and Jobs Act cuts the corporate tax rate from 35% to 21%.'],
+    [M(2018,6),  'both', 'US 25% steel and 10% aluminum tariffs hit Canada. Canada retaliates dollar for dollar.'],
+    [M(2018,10), 'both', 'USMCA/CUSMA agreed. Canadian heavy oil (WCS) trades $45 below WTI as pipelines fill up.'],
+    [M(2018,12), 'both', 'Stocks fall nearly 20% in Q4. Alberta orders oil production cuts.'],
+    [M(2019,5),  'both', 'US lifts steel and aluminum tariffs on Canada; Canada drops its counter-tariffs.'],
+    [M(2019,7),  'US',   'Fed cuts rates for the first time since 2008 ("mid-cycle adjustment").'],
+    [M(2020,1),  'both', 'USMCA/CUSMA signed into law. A new coronavirus spreads in China.'],
+    [M(2020,3),  'both', 'COVID-19 pandemic: lockdowns, stocks crash 34%, Fed and BoC cut to near zero.'],
+    [M(2020,4),  'both', 'WTI futures briefly trade below zero. US unemployment jumps to 14.8%, Canada 13%.'],
+    [M(2020,5),  'both', 'CARES Act cheques and Canada\'s CERB support incomes; saving rates hit records.'],
+    [M(2020,11), 'both', 'Vaccines prove effective. Stocks rally to records.'],
     [M(2021,1),  'both', 'COVID-19 vaccine rollout begins. Both economies are still partly locked down.'],
     [M(2021,3),  'US',   'American Rescue Plan ($1.9T) passes. $1,400 stimulus checks push the saving rate to 26%.'],
     [M(2021,4),  'CA',   'Third-wave lockdowns in Ontario. Canadian Q2 GDP contracts.'],
@@ -351,8 +372,90 @@
     [M(2025,8),  'both', 'US raises the tariff on non-CUSMA Canadian goods to 35%. Softwood lumber duties climb.'],
     [M(2025,9),  'both', 'Canada drops most retaliatory tariffs. Fed resumes cuts. BoC cuts to 2.50%.'],
     [M(2025,10), 'both', 'Gold tops $4,000 and the TSX hits records on miners. BoC cuts to 2.25%. US government shutdown.'],
-    [M(2025,12), 'both', 'End of historical calibration. Everything after this point is a model projection.'],
   ];
+
+  // Gross general-government debt (fraction of GDP) at the start of each year, used as the starting debt when a run
+  // starts before 2021. IMF WEO ratios rescaled so that Jan 2021 matches the model's calibrated debt0.
+  DATA.debtRatio = {
+    US: K([[2015,1,0.96],[2016,1,0.97],[2017,1,0.98],[2018,1,0.98],[2019,1,0.99],[2020,1,1.00],[2021,1,1.20]]),
+    CA: K([[2015,1,0.88],[2016,1,0.89],[2017,1,0.88],[2018,1,0.86],[2019,1,0.85],[2020,1,0.85],[2021,1,1.13]]),
+  };
+
+  // ---------------- 2015–2020 history (for runs that start before 2021) ----------------
+  const ACT = global.ECO_ACTUALS || (typeof require !== 'undefined' ? require('./actuals.js') : null);
+  // put monthly FRED values in front of a keyframe list, for months before its first keyframe
+  function before(keys, monthly, f = (v) => v) {
+    if (!ACT || !monthly) return keys;
+    const [y0, m0] = monthly.start.split('-').map(Number), t0 = keys[0][0] - 1e-9;
+    const pre = [];
+    monthly.values.forEach((v, i) => { const t = y0 + (m0 - 1 + i) / 12; if (t >= 2015 && t < t0) pre.push([t, f(v, i)]); });
+    return pre.concat(keys);
+  }
+  const hand = (pts, keys) => K(pts).filter(([t]) => t < keys[0][0] - 1e-9).concat(keys);
+  if (ACT) {
+    const A = ACT.monthly, Q = ACT.quarterly;
+    // quarterly real GDP growth (SAAR) for 2015–2019; 2020 stays as calibrated
+    for (const [c, q] of [['US', Q.us_gdp], ['CA', Q.ca_gdp]]) for (let y = 2015; y <= 2019; y++) DATA.gdpQ[c][y] = q.values.slice((y - 2015) * 4, (y - 2015) * 4 + 4);
+    DATA.cpi.US = before(DATA.cpi.US, A.us_cpi); DATA.cpi.CA = before(DATA.cpi.CA, A.ca_cpi);
+    DATA.unemp.US = before(DATA.unemp.US, A.us_u); DATA.unemp.CA = before(DATA.unemp.CA, A.ca_u);
+    DATA.policy.US = before(DATA.policy.US, A.fed); DATA.policy.CA = before(DATA.policy.CA, A.boc);
+    DATA.y10.US = before(DATA.y10.US, A.us_y10); DATA.y10.CA = before(DATA.y10.CA, A.ca_y10);
+    DATA.mortSpread.US = before(DATA.mortSpread.US, A.us_mort, (v, i) => v - A.us_y10.values[i]);
+    DATA.mortSpread.CA = hand([[2015,1,1.5],[2020,12,1.4]], DATA.mortSpread.CA); // approx.
+    DATA.wti = before(DATA.wti, A.wti);
+    DATA.fx = before(DATA.fx, A.fx);
+    DATA.hpi.US = before(DATA.hpi.US, A.us_hpi);
+    DATA.saving.US = before(DATA.saving.US, A.us_saving);
+    // commodity indices rescaled to the model's Jan 2021 = 100 (copper for metals, IMF food index for farm prices)
+    const jan21 = (s) => s.values[(2021 - +s.start.slice(0, 4)) * 12 + 1 - +s.start.slice(5, 7)];
+    DATA.metals = before(DATA.metals, A.copper, (v) => v / jan21(A.copper) * 100);
+    DATA.ag = before(DATA.ag, A.food, (v) => v / jan21(A.food) * 100);
+    // Canadian house prices: BIS quarterly index, % change from a year earlier, at the first month of each quarter
+    const caH = Q.ca_hpi.values.slice(0, 24).map((v, i) => [2015 + Math.floor(i / 4), (i % 4) * 3 + 1, v]);
+    DATA.hpi.CA = hand(caH, DATA.hpi.CA);
+    // S&P 500: approx. month-start levels for 2015–Nov 2016, FRED from Dec 2016, the calibrated 2020 table after
+    const spx2020 = [3230, 3225, 2954, 2585, 2912, 3044, 3100, 3271, 3500, 3363, 3270, 3622];
+    DATA.spx = K([[2015,1,2059],[2015,4,2068],[2015,7,2063],[2015,9,1972],[2015,10,1920],[2015,12,2080],[2016,1,2044],[2016,2,1940],
+      [2016,4,2060],[2016,7,2099],[2016,10,2168],[2016,11,2126]])
+      .concat(A.spx.values.slice(0, 37).map((v, i) => [2016 + (11 + i) / 12, v]))
+      .concat(spx2020.map((v, i) => [2020 + i / 12, v])).concat(DATA.spx);
+  }
+  // series without a FRED source: rounded published figures (approx.)
+  const tsx2020 = [17063, 17318, 16263, 13379, 14781, 15193, 15515, 16169, 16514, 16121, 15581, 17190];
+  DATA.tsx = K([[2015,1,14632],[2015,4,14902],[2015,7,14553],[2015,9,13859],[2015,12,13470],[2016,1,13010],[2016,2,12822],[2016,4,13494],
+    [2016,7,14065],[2016,10,14726],[2017,1,15288],[2017,4,15548],[2017,7,15182],[2017,10,15635],[2018,1,16209],[2018,3,15442],[2018,7,16278],
+    [2018,10,16073],[2018,12,15198],[2019,1,14323],[2019,4,16102],[2019,7,16382],[2019,10,16659],[2019,12,16878]])
+    .concat(tsx2020.map((v, i) => [2020 + i / 12, v])).concat(DATA.tsx);
+  DATA.wcsDisc = hand([[2015,1,-13],[2015,6,-7],[2015,12,-14],[2016,6,-13],[2016,12,-15],[2017,6,-11],[2017,12,-21],[2018,3,-25],[2018,6,-18],
+    [2018,10,-43],[2018,11,-42],[2018,12,-21],[2019,1,-9],[2019,6,-11],[2019,12,-22],[2020,4,-12],[2020,6,-9],[2020,12,-12]], DATA.wcsDisc);
+  DATA.saving.CA = hand([[2015,1,4.5],[2016,1,3.0],[2017,1,2.0],[2019,12,2.0],[2020,2,3],[2020,5,27],[2020,8,14.5],[2020,11,12.5]], DATA.saving.CA);
+  DATA.govSpend.US = hand([[2015,1,32.5],[2019,12,32.8],[2020,3,35],[2020,5,51],[2020,8,44],[2020,12,41]], DATA.govSpend.US);
+  DATA.govSpend.CA = hand([[2015,1,38.5],[2019,12,39],[2020,3,41],[2020,5,57],[2020,8,50],[2020,12,47]], DATA.govSpend.CA);
+  DATA.exports.US = hand([[2015,1,12.4],[2016,1,11.9],[2017,1,12.1],[2018,1,12.2],[2019,1,11.7],[2019,12,11.6],[2020,5,9.6],[2020,12,10.2]], DATA.exports.US);
+  DATA.imports.US = hand([[2015,1,15.5],[2016,1,14.9],[2017,1,15.2],[2018,1,15.4],[2019,1,14.7],[2019,12,14.4],[2020,5,12.5],[2020,12,14.0]], DATA.imports.US);
+  DATA.exports.CA = hand([[2015,1,31.5],[2016,1,30.9],[2017,1,31.0],[2018,1,32.0],[2019,12,32.0],[2020,5,27],[2020,12,29.5]], DATA.exports.CA);
+  DATA.imports.CA = hand([[2015,1,33.8],[2016,1,33.4],[2017,1,33.2],[2018,1,33.7],[2019,12,33.4],[2020,5,30],[2020,12,31]], DATA.imports.CA);
+  DATA.bilateral.US = hand([[2015,1,0.185],[2019,12,0.178],[2020,12,0.17]], DATA.bilateral.US);
+  DATA.bilateral.CA = hand([[2015,1,0.76],[2019,12,0.75],[2020,12,0.74]], DATA.bilateral.CA);
+  DATA.tariff.US = hand([[2015,1,1.5],[2018,1,1.5],[2018,10,2.3],[2019,10,2.8],[2020,6,2.6],[2020,12,2.4]], DATA.tariff.US);
+  DATA.tariff.CA = hand([[2015,1,1.0],[2018,6,1.0],[2018,7,1.4],[2019,5,1.0],[2020,12,1.0]], DATA.tariff.CA);
+  DATA.popGrowth.US = hand([[2015,1,0.75],[2017,1,0.65],[2019,1,0.5],[2020,1,0.4],[2020,12,0.2]], DATA.popGrowth.US);
+  DATA.popGrowth.CA = hand([[2015,1,0.8],[2016,1,1.2],[2017,1,1.2],[2018,1,1.4],[2019,1,1.5],[2019,12,1.5],[2020,4,1.0],[2020,12,0.5]], DATA.popGrowth.CA);
+  // 2018–2020 industry episodes (annualized growth adjustments, pp)
+  DATA.sectorShocks.push(
+    { s: 'oil',    town: 'CA', from: 2018.8, to: 2019.3, adj: -12 },  // WCS discount blow-out and Alberta curtailment
+    { s: 'mining', town: 'CA', from: 2018.45, to: 2019.4, adj: -4 }, // steel/aluminum tariffs
+    { s: 'hosp',   town: 'US', from: 2020.17, to: 2020.45, adj: -150 }, // COVID lockdowns
+    { s: 'hosp',   town: 'CA', from: 2020.17, to: 2020.45, adj: -150 },
+    { s: 'hosp',   town: 'US', from: 2020.45, to: 2020.95, adj: 40 },
+    { s: 'hosp',   town: 'CA', from: 2020.45, to: 2020.95, adj: 35 },
+    { s: 'auto',   town: 'US', from: 2020.25, to: 2020.42, adj: -120 },
+    { s: 'auto',   town: 'CA', from: 2020.25, to: 2020.42, adj: -120 },
+    { s: 'auto',   town: 'US', from: 2020.42, to: 2020.9, adj: 60 },
+    { s: 'auto',   town: 'CA', from: 2020.42, to: 2020.9, adj: 60 },
+    { s: 'oil',    town: 'US', from: 2020.25, to: 2020.6, adj: -40 },
+    { s: 'oil',    town: 'CA', from: 2020.25, to: 2020.6, adj: -30 },
+  );
 
   global.ECO_DATA = DATA;
   if (typeof module !== 'undefined') module.exports = DATA;
