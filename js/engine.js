@@ -72,7 +72,13 @@
     const avg = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += lin(keys, tl - k / 12); return a / n; };
     const avgS = (keys, n) => { let a = 0; for (let k = 0; k < n; k++) a += stepv(keys, tl - k / 12); return a / n; };
     // exchange-rate anchors: 3-month averages before the takeover (the FX equation works in changes from these)
-    const fxA = { fx0: avg(D.fx, 3), wti0: avg(D.wti, 3), usd0: avg(D.usd, 3), diff0: avgS(D.policy.US, 3) - avgS(D.policy.CA, 3) };
+    const fxA = { fx0: avg(D.fx, 3), wti0: avg(D.wti, 3), usd0: avg(D.usd, 3) };
+    // normal ("non-inflationary") unemployment: halfway between the long-run value in DATA.towns and the average
+    // over the ten years before the takeover (only months with data), so it drifts with the labour market of the
+    // time, e.g. near 8% in 1990s Canada, without chasing every recession
+    const uAvg = (keys) => { let a = 0, n = 0; for (let k = 0; k < 120; k++) { const t = tl - k / 12; if (t >= keys[0][0]) { a += lin(keys, t); n++; } } return n ? a / n : null; };
+    const nairuOf = (c) => { const u = uAvg(D.unemp[c]); const w = D.towns[c].nairuRecent || 0; return u === null ? D.towns[c].nairu : (1 - w) * D.towns[c].nairu + w * u; };
+    fxA.nairu = { US: nairuOf('US'), CA: nairuOf('CA') };
     if (isDefaultPeriod()) {
       return { ...fxA, oil: 66, wcsDisc: -11.5, metals: 150, ag: 114, wtiRef: 62, wcsRef: 47, wtiSec: 70, wcsSec: 55,
         tariffBase: 2.4, caTariffPass: 0.05, spend: { US: 33.8, CA: 41.5 }, saving: { US: 4.7, CA: 5.5 }, xShare: { US: 10.6, CA: 31 }, mShare: { US: 13.8, CA: 32.5 },
@@ -385,12 +391,14 @@
           // near its level at the takeover so runs stay plausible over a decade
           G.usd = Math.exp(Math.log(G.usd) + 0.01 * (Math.log(A.usd0) - Math.log(G.usd)) + 0.016 * rng.n());
         }
-        // USD/CAD (fitted on 2006–2026 data, see docs/BACKTEST.md): the loonie follows the US dollar's moves
-        // against other currencies (70% pass-through), strengthens when oil rises (-0.10 in logs) and weakens
-        // when US policy rates rise relative to Canada's (+4% per point); it closes 60% of the gap each month
-        // US tariffs on Canadian goods also weaken the loonie (+0.3% per point of the average tariff rate)
+        // USD/CAD (fitted on 2006–2026 data and confirmed on 1996–2005, see docs/BACKTEST.md): the loonie follows
+        // the US dollar's moves against other currencies (70% pass-through) and strengthens when oil rises (-0.10
+        // in logs); it closes 60% of the gap each month. US tariffs on Canadian goods also weaken it (+0.3% per
+        // point of the average tariff rate). The model's own US–Canada interest-rate gap is left out: its effect
+        // changed sign between decades and the simulated gap made every backtest decade worse. A rate change the
+        // user imposes in a scenario still moves the loonie (+4% per point of extra Fed–BoC gap).
         const lnFair = Math.log(A.fx0) + 0.7 * Math.log(G.usd / A.usd0) - 0.1 * Math.log(prevWti / A.wti0)
-          + 0.04 * (this.macro.US.policy - this.macro.CA.policy - A.diff0) + 0.003 * (this.macro.US.tariff - A.tariff0.US);
+          + 0.003 * (this.macro.US.tariff - A.tariff0.US) + 0.04 * (this.userPolicy(m, 'US') - this.userPolicy(m, 'CA'));
         G.fxCore = Math.exp(Math.log(G.fxCore) + 0.6 * (lnFair - Math.log(G.fxCore)) + 0.006 * rng.n());
       }
       // user scenario levels on top of the baseline paths
@@ -425,6 +433,8 @@
 
       for (const c of ['US', 'CA']) {
         const p = D.towns[c];
+        if (!this.rNow) { this.rNow = {}; this.nairuNow = {}; }
+        const rN = this.rNow[c] = p.rN, nairu = this.nairuNow[c] = this.A.nairu[c];
         // after a pre-2026 takeover, population growth is held at its last known rate (later immigration is hindsight)
         const popG = lin(D.popGrowth[c], this.A.popFrozen && !D.KNOWN && m >= D.HIST_MONTHS ? D.TP - 1 / 12 : t);
         // newcomers add to the labour force at once, but spending, housing and hiring catch up over about two years
@@ -466,7 +476,7 @@
           mc.eqCore = mc.eq * Math.exp(0.025 * d.gap) * (1 + 8 * this.autoShift[c]);
           mc.eq = this.uLevel(m, c, 'equities', mc.eqCore);
           this.macro[c] = mc;
-          if (m === D.HIST_MONTHS - 1) this.gap[c] = -2 * (mc.u - p.nairu) * 0.5;
+          if (m === D.HIST_MONTHS - 1) this.gap[c] = -2 * (mc.u - nairu) * 0.5;
           continue;
         }
         // ---- endogenous projection ----
@@ -485,7 +495,7 @@
           + (c === 'CA' ? 1.3 : -0.9) * this.oilTrans;
         const usTariff = this.macro.US.tariff;
         const tariffDrag = c === 'CA' ? -0.06 * (usTariff - A.tariffBase) : -0.03 * (usTariff - A.tariffBase);
-        mc.gAnn = mc.gPot - 0.9 * (popG - this.popDem[c]) - (p.isRate ?? 0.35) * (realRate - p.rN) - 0.15 * (this.gap[c] + 50 * this.autoShift[c]) + oilEff + tariffDrag * 0.6
+        mc.gAnn = mc.gPot - 0.9 * (popG - this.popDem[c]) - (p.isRate ?? 0.35) * (realRate - rN) - 0.15 * (this.gap[c] + 50 * this.autoShift[c]) + oilEff + tariffDrag * 0.6
           + this.eff(m, c, 'g') + this.userG(m, c) + this.criticalG(m, c) + this.cyc[c] - 12 * 0.3 * (jobsU - ((this.jobsUPrev && this.jobsUPrev[c]) || 0))
           - 12 * 0.75 * 100 * (this.autoShift[c] - this.autoShiftPrev[c]); // wages -> retained profits: less consumer spending
         this.gap[c] += (mc.gAnn - mc.gPot) / 12;
@@ -501,12 +511,12 @@
           + supplyNow + 0.08 * rng.n() + 0.07 * this.uAdd(m, c, 'inflation') + 0.93 * dU('inflation') + (this.tx[c].infl - (this.txPrev ? this.txPrev[c].infl : 0));
         // Okun's law
         // user unemployment shocks and automation displacement shift the level while active (not a one-off blip)
-        const uTarget = p.nairu - 0.5 * gap + this.uAdd(m, c, 'unemployment') + jobsU;
+        const uTarget = nairu - 0.5 * gap + this.uAdd(m, c, 'unemployment') + jobsU;
         // layoffs happen fast, hiring back is slow
         mc.u = clamp(pv.u + (uTarget > pv.u ? 0.3 : 0.12) * (uTarget - pv.u) + 0.04 * rng.n() + 0.88 * dU('unemployment'), 2.5, 35);
         // Taylor rule, discrete 25bp moves at ~8 meetings/year
         const coreInfl = mc.infl - tariffPass - this.supInf[c]; // central banks look through one-time tariff and supply effects
-        const target = p.rN + coreInfl + 0.5 * (coreInfl - p.piStar) + 0.5 * gap;
+        const target = rN + coreInfl + 0.5 * (coreInfl - p.piStar) + 0.5 * gap;
         if (rng.u() < 0.67) {
           const d = target - pv.policy;
           let move = 0;
@@ -519,14 +529,20 @@
           // forward guidance: once at the floor, no lift-off until unemployment is back near normal and core
           // inflation is at target (the Fed and BoC after 2009 and after 2020)
           const floor = c === 'US' ? 0.1 : 0.25;
-          if (move > 0 && pv.policy <= floor + 0.05 && (mc.u > p.nairu + 0.5 || coreInfl < p.piStar)) move = 0;
+          if (move > 0 && pv.policy <= floor + 0.05 && (mc.u > nairu + 0.5 || coreInfl < p.piStar)) move = 0;
           mc.policy = Math.max(floor, pv.policy + move);
         }
         mc.policy = Math.max(0.1, this.uRate(m, c, 'policy_rate', mc.policy + dU('policy_rate')));
-        // Term structure
-        const tp = p.termPrem + (c === 'US' ? 0.03 * (t - D.TP) : 0.01 * (t - D.TP));
-        mc.y10 = pv.y10 + 0.12 * (0.4 * mc.policy + 0.6 * (p.rN + p.piStar + 0.3) + tp - pv.y10) + 0.13 * z[c]
-          + (c === 'CA' && prevUSy10 !== null ? 0.35 * (this.macro.US.y10 - prevUSy10) : 0);
+        // Long yields (estimated on 1976–1995 data, before any backtest decade; see docs/BACKTEST.md). Ten-year
+        // yields behave like a random walk, so they start from the market level at the takeover and move with
+        // policy: 0.45 pt per point of policy-rate change in the US; Canada's follows 0.8 of the US 10-year's
+        // move plus 0.14 of the Bank of Canada's. They close 12% of the gap each month.
+        if (!this.y10A) this.y10A = {};
+        if (!this.y10A[c]) this.y10A[c] = { y: pv.y10, p: pv.policy, us: c === 'CA' ? prevUSy10 : null };
+        const Y0 = this.y10A[c];
+        const y10Tgt = c === 'US' ? Y0.y + 0.45 * (mc.policy - Y0.p)
+          : Y0.y + 0.8 * (this.macro.US.y10 - Y0.us) + 0.14 * (mc.policy - Y0.p);
+        mc.y10 = pv.y10 + 0.12 * (y10Tgt - pv.y10) + 0.13 * z[c];
         mc.y10 = this.uRate(m, c, 'bond_yield', mc.y10 + dU('bond_yield'));
         mc.mort = mc.y10 + mc.mortSpread;
         // Housing
@@ -548,9 +564,9 @@
         mc.eqCore = core0 * Math.exp(lr);
         mc.eq = this.uLevel(m, c, 'equities', mc.eqCore);
         // Household, fiscal, trade behaviour
-        const slack = Math.max(0, mc.u - p.nairu);
+        const slack = Math.max(0, mc.u - nairu);
         mc.saving = A.saving[c] + 0.4 * slack;
-        mc.spend = A.spend[c] + (c === 'CA' ? 0.15 * (t - D.TP) : 0) + 0.4 * (mc.u - p.nairu) + this.uAdd(m, c, 'gov_spending');
+        mc.spend = A.spend[c] + (c === 'CA' ? 0.15 * (t - D.TP) : 0) + 0.4 * (mc.u - nairu) + this.uAdd(m, c, 'gov_spending');
         if (D.KNOWN) {
           // events-aware backtest: fiscal and trade policy follow what governments actually did
           mc.spend = lin(D.govSpend[c], t) + this.uAdd(m, c, 'gov_spending');
@@ -581,7 +597,7 @@
         T.hpi *= (1 + mc.hpiYoY / 100) ** (1 / 12);
         const gm = (1 + mc.gAnn / 100) ** (1 / 12) - 1;
         const dev = mc.gAnn - (c === 'US' ? 2.0 : 1.7);
-        const rGap = mc.policy - mc.infl - p.rN;
+        const rGap = mc.policy - mc.infl - this.rNow[c];
         let wsum = 0, msum = 0, uw = 0, usum = 0, ssum = 0;
         const raws = T.sectors.map((s) => {
           const d = s.def;
@@ -703,7 +719,7 @@
       const balance = revenue - spendNI - interest;
 
       // ---- investment, credit ----
-      const rGap = mc.policy - mc.infl - p.rN;
+      const rGap = mc.policy - mc.infl - this.rNow[c];
       const Ibus = p.invBus / 100 * N * (1 - 0.02 * rGap);
       const Ires = p.invRes / 100 * N * clamp(1 + mc.hpiYoY / 100, 0.75, 1.3);
       const mortG = clamp(0.45 * mc.hpiYoY + 2.5 - 0.5 * (mc.mort - 4.5), 0.5, 11) / 100;
@@ -829,6 +845,21 @@
         else if (ev.mode === 'multiply') v = v * (1 + (ev.value - 1) * e);
         else v = v + ev.value * e;
       }
+      return v;
+    }
+    // policy-rate change imposed by the user's scenario events in this month, in points (added shocks, plus 'set'
+    // shocks measured from the rate when the shock began)
+    userPolicy(m, c) {
+      let v = this.uAdd(m, c, 'policy_rate');
+      this.iv.forEach((ev, i) => {
+        if (ev.kind !== 'macro_shock' || ev.variable !== 'policy_rate' || ev.mode !== 'set' || !townOk(ev, c)) return;
+        const e = envelope(ev, m);
+        if (!e) return;
+        if (!this.setBase) this.setBase = {};
+        const k = i + c;
+        if (this.setBase[k] === undefined) this.setBase[k] = this.macro[c] ? this.macro[c].policy : ev.value;
+        v += (ev.value - this.setBase[k]) * e;
+      });
       return v;
     }
     uRate(m, c, variable, v) {

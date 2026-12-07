@@ -154,7 +154,7 @@
     US: {
       id: 'US', name: 'Liberty Falls', country: 'United States', flag: '🇺🇸', cur: 'USD', sym: '$',
       pop0: 332000, gdpPerCap0: 68000, lfRate: 0.485, laborShare: 0.53,
-      gPot: 1.9, rN: 0.3, nairu: 4.2, piStar: 2.0, termPrem: 0.8,
+      gPot: 1.9, rN: 0.3, nairu: 4.2, piStar: 2.0,
       eqMu: 7.5, eqSig: 15.5, divYield: 1.5,
       debt0: 1.20, effRate0: 1.7,
       // tax rates (applied to bases described in engine)
@@ -168,7 +168,9 @@
     CA: {
       id: 'CA', name: 'Maple Ridge', country: 'Canada', flag: '🇨🇦', cur: 'CAD', sym: 'C$',
       pop0: 38200, gdpPerCap0: 63000, lfRate: 0.537, laborShare: 0.51,
-      gPot: 1.5, rN: 0.0, nairu: 6.2, piStar: 2.0, termPrem: 0.5,
+      // normal unemployment: half this long-run value, half the average of the 10 years before the takeover
+      // (Canada's fell from about 9% in the 1990s to about 6.5% in the 2010s; see docs/BACKTEST.md)
+      gPot: 1.5, rN: 0.0, nairu: 6.2, nairuRecent: 0.5, piStar: 2.0,
       eqMu: 6.8, eqSig: 14.0, divYield: 2.8,
       debt0: 1.13, effRate0: 1.8,
       autoTaxEff: 0.14, autoPayout: 0.3,

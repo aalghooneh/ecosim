@@ -42,7 +42,7 @@ On top of either phase, a user can describe a **scenario** in plain English, suc
 | Government spending, saving rate, export and import shares, bilateral share, tariffs | their last historical values |
 | Population growth after 2026 (announced plans) | held at its last historical rate |
 
-The exchange-rate equation is always anchored to the 3-month averages of USD/CAD, WTI, the US dollar index and the Fed–BoC gap before the takeover, whatever the takeover year.
+The exchange-rate equation is always anchored to the 3-month averages of USD/CAD, WTI and the US dollar index before the takeover, and the 10-year yields to their last historical values, whatever the takeover year. Canada's normal unemployment rate $u^{\ast}$ is half its long-run value (6.2%) and half the average of the ten years before the takeover (with data from 1996): 7.9% for a 1997 takeover, 6.4% for the default 2026 one. The US keeps 4.2%.
 
 Industry episodes (Appendix A.2) and historical news that start after the takeover are switched off.
 
@@ -135,17 +135,17 @@ $$
 \ln U_m = \ln U_{m-1} + 0.01\,(\ln U_0 - \ln U_{m-1}) + 0.016\,\varepsilon
 $$
 
-**Exchange rate (CAD per USD).** The loonie follows the US dollar's moves against other currencies (70% pass-through). It strengthens when oil rises, weakens when US policy rates rise relative to Canada's, and weakens with US tariffs. Subscript 0 marks 3-month averages before the takeover; $i$ is the policy rate, $W_{-1}$ last month's WTI and $\tau^{US}$ the US tariff rate.
+**Exchange rate (CAD per USD).** The loonie follows the US dollar's moves against other currencies (70% pass-through). It strengthens when oil rises and weakens with US tariffs. Subscript 0 marks 3-month averages before the takeover; $W_{-1}$ is last month's WTI, $\tau^{US}$ the US tariff rate, and $s^{US}, s^{CA}$ are policy-rate changes imposed by the user's scenario events (added shocks, or a "set" shock measured from the rate when it began).
 
 $$
-\ln \text{fair} = \ln fx_0 + 0.7\,\ln\frac{U}{U_0} - 0.1\,\ln\frac{W_{-1}}{W_0} + 0.04\,\big(i^{US} - i^{CA} - \text{gap}_0\big) + 0.003\,(\tau^{US} - \tau^{US}_0)
+\ln \text{fair} = \ln fx_0 + 0.7\,\ln\frac{U}{U_0} - 0.1\,\ln\frac{W_{-1}}{W_0} + 0.003\,(\tau^{US} - \tau^{US}_0) + 0.04\,(s^{US} - s^{CA})
 $$
 
 $$
 \ln fx_m = \ln fx_{m-1} + 0.6\,(\ln\text{fair} - \ln fx_{m-1}) + 0.006\,\varepsilon
 $$
 
-The slopes come from the 2006–2026 data. Fitted on either decade alone, they still beat "no change" on the other decade when given the actual drivers ([BACKTEST.md](BACKTEST.md)). The oil slope is the least stable: about −0.2 before 2015 and about −0.05 since.
+The slopes come from the 2006–2026 data, and 1996–2005 data gives nearly the same ones ([ECONOMETRICS.md](ECONOMETRICS.md), section 3; before 1996 the loonie did not follow the dollar index or oil). The model's own simulated Fed–BoC gap is left out: its historical effect changed sign between 1996–2005 and 2006–2026, and including it (+4% per point, as before December 2026) made USD/CAD worse in every backtest decade. Only rate moves the user imposes act on the loonie, so a scenario such as "the Bank of Canada cuts to 1%" still weakens it.
 
 **Metals** use the oil formula with anchor $150\cdot1.025^{t-2026}$, speed 0.04 and noise 0.045. **Agriculture** uses anchor $114\cdot1.02^{t-2026}$, speed 0.05 and noise 0.03.
 
@@ -176,9 +176,8 @@ Calibrated parameters:
 | Parameter | Symbol | US | CA |
 |---|---|---|---|
 | Neutral real rate | $r^{\ast}$ | 0.3 | 0.0 |
-| Non-inflationary unemployment rate (NAIRU) | $u^{\ast}$ | 4.2 | 6.2 |
+| Non-inflationary unemployment rate (NAIRU) | $u^{\ast}$ | 4.2 | 6.2 long-run; blended with the 10 years before the takeover (§1.1) |
 | Inflation target | $\pi^{\ast}$ | 2.0 | 2.0 |
-| Term premium | $tp_0$ | 0.8 | 0.5 |
 | Stock expected return / volatility | $\mu, \sigma$ | 7.5 / 15.5 | 6.8 / 14.0 |
 | Dividend yield | | 1.5 | 2.8 |
 | Productivity growth | $\rho$ | 1.55 | 0.85 |
@@ -327,10 +326,14 @@ With probability 0.67 per month (about 8 meetings a year), the bank moves by $d 
 - **Floor:** 0.10% (US) or 0.25% (CA).
 - **Forward guidance:** at the floor, no lift-off while $u > u^{\ast} + 0.5$ or $\pi^{core} < \pi^{\ast}$.
 
-**Term structure.** The term premium drifts up over time ($tp = tp_0 + 0.03\,(t-2026)$ in the US, $0.01$ in Canada). Canadian yields also follow US yields.
+**Term structure.** Ten-year yields behave like random walks (unit-root tests in [ECONOMETRICS.md](ECONOMETRICS.md)), so they start from the market level at the takeover ($y_0$, with the policy rate $i_0$) and move with policy instead of being pulled to a fixed long-run level. The slopes are estimated on 1976–1995 data, before every backtest decade: 0.45 pt per point of policy change in the US; Canada's follows 0.8 of the US 10-year's move plus 0.14 of the Bank of Canada's.
 
 $$
-y = y_{-1} + 0.12\big[0.4\,i + 0.6\,(r^{\ast}+\pi^{\ast}+0.3) + tp - y_{-1}\big] + 0.13\,z_c + [\text{CA}]\;0.35\,\Delta y^{US}
+y^{US,tgt} = y^{US}_0 + 0.45\,(i^{US} - i^{US}_0), \qquad y^{CA,tgt} = y^{CA}_0 + 0.8\,(y^{US} - y^{US}_0) + 0.14\,(i^{CA} - i^{CA}_0)
+$$
+
+$$
+y = y_{-1} + 0.12\,(y^{tgt} - y_{-1}) + 0.13\,z_c
 $$
 
 The mortgage rate is the 10-year yield plus a spread held at its last historical value: $r^{mort} = y + \text{spread}$.
@@ -972,8 +975,8 @@ So gridlines fall on round values (1, 2 or 5 × a power of ten), about four per 
 
 ## 10. Model limitations
 
-- **Fixed long-run constants.** The neutral real rates, normal unemployment rates and the bond-yield anchor are constants set for the 2010s–2020s. In the 1996–2006 backtest, which was not used to set them, the model's policy rates and yields come out far too low (BACKTEST.md, study case 0).
-- **A teaching model.** EcoSim is a reduced-form teaching simulator, not a forecasting model. Its coefficients were calibrated by hand so the 2021–2025 replay and the projection behave plausibly; they were not estimated statistically.
+- **Fixed neutral interest rates.** The neutral real rates are constants set for the 2010s–2020s. In 1997–2001 the model's policy rates come out far too low (BACKTEST.md, study case 0). Real-time estimates of the neutral rate (Holston–Laubach–Williams) and several rules for moving it were tested on fourteen start dates and did not help across decades.
+- **A teaching model.** EcoSim is a reduced-form teaching simulator, not a forecasting model. Most coefficients were calibrated by hand so the replays and the projection behave plausibly. The exchange-rate and bond-yield equations are checked statistically against data back to 1976 ([ECONOMETRICS.md](ECONOMETRICS.md)).
 - **Simplified international links.** The two countries are linked only through commodity prices, the exchange rate, correlated shocks, bilateral trade and tariffs. The rest of the world is a fixed share of trade.
 - **Simplified government.** Fiscal policy is aggregated across all levels of government, and spending rules are simple.
 - **One-way money-flow graph.** The industry money-flow graph is for accounting and display only; it does not feed back into prices or output.
@@ -1061,9 +1064,8 @@ Added to the industry growth term $\text{shock}_s$ (pp/yr) while $t \in [\text{f
 | Labour-force participation $\ell$ | 0.485 | 0.537 |
 | Labour share $\lambda$ | 0.53 | 0.51 |
 | Neutral real rate $r^{\ast}$ | 0.3 | 0.0 |
-| NAIRU $u^{\ast}$ | 4.2 | 6.2 |
+| NAIRU $u^{\ast}$ (long-run) | 4.2 | 6.2 |
 | Inflation target $\pi^{\ast}$ | 2 | 2 |
-| Term premium $tp_0$ | 0.8 | 0.5 |
 | Stock drift $\mu$ / volatility $\sigma$ (%) | 7.5 / 15.5 | 6.8 / 14 |
 | Dividend yield (%) | 1.5 | 2.8 |
 | Starting debt (× GDP) | 1.2 | 1.13 |
